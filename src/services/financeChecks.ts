@@ -34,3 +34,16 @@ export const receivableReminder = (order: { noOrder: string; customerNama: strin
   `Halo ${order.customerNama}, kami dari Kalima. Mengingatkan tagihan order ${order.noOrder} yang masih tersisa Rp ${order.sisaPiutang.toLocaleString('id-ID')}${
     order.jatuhTempo ? ` (jatuh tempo ${formatLongDate(order.jatuhTempo)})` : ''
   }. Mohon dibantu pelunasannya. Terima kasih.`;
+
+/** Alasan akun kas/bank belum boleh dihapus; null kalau aman. */
+export const accountDeletionBlocker = (
+  account: { nama: string; saldo: number },
+  allAccounts: unknown[],
+): string | null => {
+  if (allAccounts.length <= 1) return 'Minimal harus ada 1 akun kas atau bank.';
+  const saldo = Math.round(account.saldo);
+  if (saldo !== 0) {
+    return `Saldo ${account.nama} masih Rp ${saldo.toLocaleString('id-ID')}. Pindahkan saldo ke akun lain dulu (tombol Pindah saldo), baru hapus.`;
+  }
+  return null;
+};

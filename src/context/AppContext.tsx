@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { showNotice } from '../services/dialogStore';
+import { accountDeletionBlocker } from '../services/financeChecks';
 import { ApiError, WorkspaceDocId, api, onUnauthorized } from '../services/api';
 import { SyncBase, docsToRefetch, isFreshBrowser, loadSyncBase, markServerLoaded, pickInitial, snapshotDoc, storeSyncBase } from '../services/workspaceSync';
 import { ListSnapshot, mergeList, mergeValue } from '../services/threeWayMerge';
@@ -3075,10 +3076,14 @@ export const AppProvider: React.FC<{
   const deleteCashAccount = (id: string): { success: boolean; error?: string } => {
     const target = cashAccounts.find((a) => a.id === id);
     if (!target) return { success: false, error: 'Akun tidak ditemukan' };
-    if (cashAccounts.length <= 1) {
-      return { success: false, error: 'Minimal harus ada 1 akun kas atau bank aktif di sistem.' };
-    }
-    setCashAccounts((prev) => prev.filter((a) => a.id !== id));
+    const blocker = accountDeletionBlocker(target, cashAccounts);
+    if (blocker) return { success: false, error: blocker };
+    setCashAccounts((prev) => {
+      const rest = prev.filter((a) => a.id !== id);
+      return target.isDefault && rest.length > 0 && !rest.some((a) => a.isDefault)
+        ? rest.map((a, i) => (i === 0 ? { ...a, isDefault: true } : a))
+        : rest;
+    });
     logAudit('Keuangan', 'Hapus Akun Kas/Bank', `Akun ${target.nama} telah dihapus dari sistem.`);
     return { success: true };
   };

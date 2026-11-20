@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missingHppSkus, monthLabelId, oldestFirst, receivableReminder } from './financeChecks';
+import { accountDeletionBlocker, missingHppSkus, monthLabelId, oldestFirst, receivableReminder } from './financeChecks';
 
 describe('monthLabelId', () => {
   it('names the month in Indonesian', () => {
@@ -39,5 +39,25 @@ describe('receivableReminder', () => {
 
   it('omits the due date when there is none', () => {
     expect(receivableReminder({ noOrder: 'ORD-2', customerNama: 'Sari', sisaPiutang: 5000 })).not.toContain('jatuh tempo');
+  });
+});
+
+describe('accountDeletionBlocker', () => {
+  const acc = (id: string, saldo: number) => ({ id, nama: `Akun ${id}`, saldo });
+
+  it('blocks deleting the last remaining account', () => {
+    expect(accountDeletionBlocker(acc('a', 0), [acc('a', 0)])).toMatch(/minimal/i);
+  });
+
+  it('blocks while the account still holds a balance and names the amount', () => {
+    expect(accountDeletionBlocker(acc('a', 1500000), [acc('a', 1500000), acc('b', 0)])).toContain('1.500.000');
+  });
+
+  it('ignores sub-rupiah leftovers', () => {
+    expect(accountDeletionBlocker(acc('a', 0.4), [acc('a', 0.4), acc('b', 0)])).toBeNull();
+  });
+
+  it('allows deleting an empty account when others remain', () => {
+    expect(accountDeletionBlocker(acc('a', 0), [acc('a', 0), acc('b', 5)])).toBeNull();
   });
 });
