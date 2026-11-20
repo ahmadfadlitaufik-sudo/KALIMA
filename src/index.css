@@ -490,3 +490,24 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* Layar sentuh: isian 16px agar Safari iPhone tidak memperbesar halaman saat fokus */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Umpan balik tekan pada semua tombol aktif */
+button:not(:disabled):active,
+[role="button"]:active {
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  [role="button"]:active {
+    transform: none;
+  }
+}

@@ -89,9 +89,15 @@ const MainLayout: React.FC = () => {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           <Suspense
             fallback={
-              <div className="flex flex-col items-center justify-center min-h-[380px] gap-3">
-                <div className="w-9 h-9 border-3 border-amber-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-medium text-slate-400">Memuat antarmuka modul...</span>
+              <div role="status" aria-busy="true" aria-live="polite" className="space-y-4 min-h-[380px]">
+                <span className="sr-only">Memuat halaman…</span>
+                <div className="h-8 w-1/3 rounded-xl bg-slate-200 animate-pulse" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="h-24 rounded-2xl bg-slate-200 animate-pulse" />
+                  <div className="h-24 rounded-2xl bg-slate-200 animate-pulse" />
+                  <div className="h-24 rounded-2xl bg-slate-200 animate-pulse" />
+                </div>
+                <div className="h-56 rounded-2xl bg-slate-200 animate-pulse" />
               </div>
             }
           >
