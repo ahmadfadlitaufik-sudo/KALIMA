@@ -42,7 +42,7 @@ const Field: React.FC<{ label: string; hint?: React.ReactNode; children: React.R
   <label className="block">
     <span className="block text-slate-600 font-semibold mb-1">{label}</span>
     {children}
-    {hint && <span className="text-[11px] text-slate-500 mt-1 block">{hint}</span>}
+    {hint && <span className="text-xs text-slate-500 mt-1 block">{hint}</span>}
   </label>
 );
 
@@ -60,7 +60,7 @@ const Modal: React.FC<{ title: React.ReactNode; subtitle?: React.ReactNode; onCl
           <h3 className="font-bold text-slate-900 text-base">{title}</h3>
           {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
         </div>
-        <button type="button" aria-label="Tutup" data-modal-close onClick={onClose} className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+        <button type="button" aria-label="Tutup" data-modal-close onClick={onClose} className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
@@ -100,7 +100,7 @@ const Pager: React.FC<{ page: number; total: number; count: number; onChange: (p
   );
 
 const StatusBadge: React.FC<{ status: StockStatus }> = ({ status }) => (
-  <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${STATUS_CLASS[status]}`}>{STATUS_LABEL[status]}</span>
+  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${STATUS_CLASS[status]}`}>{STATUS_LABEL[status]}</span>
 );
 
 export const InventoryView: React.FC = () => {
@@ -454,26 +454,26 @@ export const InventoryView: React.FC = () => {
             <div className={`${CARD} p-3`}>
               <div className="text-xs font-semibold text-slate-600">Stok siap jual</div>
               <div className="text-xl font-bold text-slate-900 font-mono mt-1">{totals.available.toLocaleString('id-ID')} pcs</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">
+              <div className="text-xs text-slate-500 mt-0.5">
                 {totals.availableSkus} SKU · HPP gudang+reseller {formatRupiah(hppValue)}
               </div>
             </div>
             <button type="button" onClick={() => showStatus('minus')} className={`${CARD} p-3 text-left hover:border-slate-400 cursor-pointer`}>
               <div className="text-xs font-semibold text-slate-600">Stok minus</div>
               <div className={`text-xl font-bold font-mono mt-1 ${totals.minusSkus ? 'text-rose-700' : 'text-slate-900'}`}>{totals.minusSkus} SKU</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">
+              <div className="text-xs text-slate-500 mt-0.5">
                 {totals.minusSkus ? `Kurang ${Math.abs(totals.minusPcs).toLocaleString('id-ID')} pcs · cek lewat opname` : 'Tidak ada'}
               </div>
             </button>
             <button type="button" onClick={() => showStatus('menipis')} className={`${CARD} p-3 text-left hover:border-slate-400 cursor-pointer`}>
               <div className="text-xs font-semibold text-slate-600">Menipis</div>
               <div className="text-xl font-bold text-slate-900 font-mono mt-1">{lowCount} SKU</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Di bawah stok minimum · {totals.emptySkus} SKU kosong</div>
+              <div className="text-xs text-slate-500 mt-0.5">Di bawah stok minimum · {totals.emptySkus} SKU kosong</div>
             </button>
             <div className={`${CARD} p-3`}>
               <div className="text-xs font-semibold text-slate-600">Dititip di reseller</div>
               <div className="text-xl font-bold text-slate-900 font-mono mt-1">{totals.reseller.toLocaleString('id-ID')} pcs</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Tidak termasuk stok gudang</div>
+              <div className="text-xs text-slate-500 mt-0.5">Tidak termasuk stok gudang</div>
             </div>
           </div>
 
@@ -523,7 +523,7 @@ export const InventoryView: React.FC = () => {
               <>
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] tracking-wider border-b border-slate-200">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="px-4 py-3">Produk</th>
                         <th className="px-3 py-3 text-right">Gudang</th>
@@ -540,7 +540,7 @@ export const InventoryView: React.FC = () => {
                           <tr key={item.sku} className="hover:bg-slate-50">
                             <td className="px-4 py-2.5">
                               <div className="font-semibold text-slate-900">{item.name}</div>
-                              <div className="font-mono text-[11px] text-slate-500 whitespace-nowrap">{item.sku}</div>
+                              <div className="font-mono text-xs text-slate-500 whitespace-nowrap">{item.sku}</div>
                             </td>
                             <td className={`px-3 py-2.5 text-right font-mono font-semibold whitespace-nowrap ${stock.gudang < 0 ? 'text-rose-700' : 'text-slate-900'}`}>
                               {stock.gudang} pcs
@@ -579,7 +579,7 @@ export const InventoryView: React.FC = () => {
                       <div key={item.sku} className="px-4 py-3 flex items-start justify-between gap-3 text-xs">
                         <div className="min-w-0">
                           <div className="font-semibold text-slate-900">{item.name}</div>
-                          <div className="font-mono text-[11px] text-slate-500">{item.sku}</div>
+                          <div className="font-mono text-xs text-slate-500">{item.sku}</div>
                           <div className="mt-1 flex items-center gap-2 text-slate-500">
                             <StatusBadge status={statusOf(item)} />
                             <span>min. {item.minStock}</span>
@@ -811,7 +811,7 @@ export const InventoryView: React.FC = () => {
                         <div key={item.sku} className="px-4 py-2.5 grid grid-cols-1 md:grid-cols-[1fr_auto_auto_auto] md:items-center gap-2 text-xs">
                           <div className="min-w-0">
                             <div className="font-semibold text-slate-900">{item.name}</div>
-                            <div className="font-mono text-[11px] text-slate-500">{item.sku}</div>
+                            <div className="font-mono text-xs text-slate-500">{item.sku}</div>
                           </div>
                           <div className="flex items-center gap-3 md:contents">
                             <div className="md:w-24 md:text-right">
@@ -998,7 +998,7 @@ export const InventoryView: React.FC = () => {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-700">
-                <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] tracking-wider border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-xs tracking-wider border-b border-slate-200">
                   <tr>
                     <th className="px-4 py-3">Tanggal</th>
                     {cardSku === 'ALL' && <th className="px-3 py-3">SKU</th>}
@@ -1090,7 +1090,7 @@ export const InventoryView: React.FC = () => {
         >
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] tracking-wider border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-500 uppercase text-xs tracking-wider border-b border-slate-200">
                 <tr>
                   <th className="px-3 py-2">SKU</th>
                   <th className="px-3 py-2 text-right">Sistem</th>
@@ -1105,7 +1105,7 @@ export const InventoryView: React.FC = () => {
                   <tr key={it.sku}>
                     <td className="px-3 py-2">
                       <div className="font-semibold text-slate-900">{it.namaProduk}</div>
-                      <div className="font-mono text-[11px] text-slate-500">{it.sku}</div>
+                      <div className="font-mono text-xs text-slate-500">{it.sku}</div>
                     </td>
                     <td className="px-3 py-2 text-right font-mono">{it.systemQty}</td>
                     <td className="px-3 py-2 text-right font-mono">{it.physicalQty}</td>

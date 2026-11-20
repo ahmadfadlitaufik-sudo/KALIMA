@@ -19,7 +19,7 @@ const messageOf = (error: unknown): string => (error instanceof ApiError ? error
 
 const StatusBadge: React.FC<{ active: boolean }> = ({ active }) => (
   <span
-    className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap border ${
+    className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${
       active ? 'bg-white text-slate-700 border-slate-300' : 'bg-slate-100 text-slate-500 border-slate-200'
     }`}
   >
@@ -139,7 +139,7 @@ export const UsersView: React.FC = () => {
 
   const actionsFor = (user: StaffUser, isSelf: boolean) =>
     isSelf ? (
-      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
         <Lock className="w-3.5 h-3.5" aria-hidden="true" /> Akun Anda
       </span>
     ) : (
@@ -233,7 +233,7 @@ export const UsersView: React.FC = () => {
       <div className={`${CARD} overflow-hidden`}>
         <div className="hidden md:block">
           <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] tracking-wider border-b border-slate-200">
+            <thead className="bg-slate-50 text-slate-500 uppercase text-xs tracking-wider border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Pengguna</th>
                 <th className="py-3 px-3">Peran</th>
@@ -248,7 +248,7 @@ export const UsersView: React.FC = () => {
                   <tr key={user.id}>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-900">{user.name}</div>
-                      <div className="text-[11px] text-slate-500">{user.email}</div>
+                      <div className="text-xs text-slate-500">{user.email}</div>
                     </td>
                     <td className="py-3 px-3">{roleSelect(user, isSelf)}</td>
                     <td className="py-3 px-3">
@@ -269,7 +269,7 @@ export const UsersView: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900">{user.name}</div>
-                    <div className="text-[11px] text-slate-500 break-all">{user.email}</div>
+                    <div className="text-xs text-slate-500 break-all">{user.email}</div>
                   </div>
                   <StatusBadge active={user.active} />
                 </div>

@@ -316,7 +316,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
             <span className="font-bold text-slate-900 text-sm">{dataPoint?.fullLabel || label}</span>
             {dataPoint?.momGrowth !== undefined && dataPoint?.momGrowth !== 0 && (
               <span
-                className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5 ${
+                className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5 ${
                   dataPoint.momGrowth >= 0
                     ? 'bg-emerald-100 text-emerald-800'
                     : 'bg-rose-100 text-rose-800'
@@ -385,7 +385,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
                       </span>
                       <span className="font-mono font-semibold text-white">
                         {formatRupiah(val)}{' '}
-                        <span className="text-slate-400 text-[11px]">({pct}%)</span>
+                        <span className="text-slate-400 text-xs">({pct}%)</span>
                       </span>
                     </div>
                   );
@@ -404,7 +404,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
                     <span className="w-2 h-2 rounded-sm bg-blue-400 inline-block" />
                     Total Qty Terjual:
                   </span>
-                  <span className="font-bold text-blue-300 font-mono">
+                  <span className="font-bold text-blue-700 font-mono">
                     {dataPoint?.totalQty?.toLocaleString('id-ID')} pcs
                   </span>
                 </div>
@@ -436,7 +436,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
                     <span className="w-2 h-2 rounded-full bg-purple-400 inline-block" />
                     Rata-rata Nilai Order (AOV):
                   </span>
-                  <span className="font-bold text-purple-300 font-mono">
+                  <span className="font-bold text-indigo-700 font-mono">
                     {formatRupiah(dataPoint?.aov || 0)}
                   </span>
                 </div>
@@ -622,7 +622,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
           <div className="text-base sm:text-lg font-black text-slate-900 font-mono mt-1">
             {formatShortRupiah(kpiStats.avgMonthlyRevenue)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 font-medium">
+          <div className="text-xs text-slate-400 mt-0.5 font-medium">
             dari {monthlyData.length} bulan operasional
           </div>
         </div>
@@ -636,7 +636,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
           <div className="text-base sm:text-lg font-black text-slate-900 font-mono mt-1 truncate">
             {kpiStats.bestMonth?.fullLabel || '-'}
           </div>
-          <div className="text-[11px] text-amber-700 font-bold font-mono">
+          <div className="text-xs text-amber-700 font-bold font-mono">
             {kpiStats.bestMonth ? formatShortRupiah(kpiStats.bestMonth.omzet) : 'Rp 0'}
           </div>
         </div>
@@ -659,7 +659,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
             {kpiStats.latestMoMGrowth >= 0 ? '+' : ''}
             {kpiStats.latestMoMGrowth}%
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 font-medium">dibandingkan bulan lalu</div>
+          <div className="text-xs text-slate-400 mt-0.5 font-medium">dibandingkan bulan lalu</div>
         </div>
 
         {/* Rata-rata Order Value */}
@@ -671,7 +671,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
           <div className="text-base sm:text-lg font-black text-slate-900 font-mono mt-1">
             {formatShortRupiah(kpiStats.avgAOV)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 font-medium">
+          <div className="text-xs text-slate-400 mt-0.5 font-medium">
             Total {kpiStats.totalQtyCount.toLocaleString('id-ID')} pcs terjual
           </div>
         </div>
@@ -845,7 +845,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
         <div className="flex items-center justify-between text-xs font-semibold text-slate-300 mb-2.5">
           <span className="flex items-center gap-1.5">
             <span>Rincian Data Performa Tiap Bulan</span>
-            <span className="text-[11px] text-slate-500 font-normal">
+            <span className="text-xs text-slate-500 font-normal">
               ({monthlyData.length} bulan ditampilkan)
             </span>
           </span>
@@ -884,7 +884,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
                     <td className="whitespace-nowrap px-3 py-2 font-sans font-medium text-white flex items-center gap-1.5">
                       <span>{m.fullLabel}</span>
                       {kpiStats.bestMonth?.yearMonth === m.yearMonth && (
-                        <span className="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/15 text-slate-900 border border-amber-500/30 font-sans font-semibold">
+                        <span className="text-xs px-1.5 py-0.2 rounded bg-amber-500/15 text-slate-900 border border-amber-500/30 font-sans font-semibold">
                           Top
                         </span>
                       )}

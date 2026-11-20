@@ -102,7 +102,7 @@ export const ProfileView: React.FC = () => {
             required
             className={INPUT}
           />
-          <span className="block text-[11px] text-slate-500 mt-1">Tampil di pojok atas, sidebar, dan jejak audit. Maksimal {MAX_NAME_LENGTH} karakter.</span>
+          <span className="block text-xs text-slate-500 mt-1">Tampil di pojok atas, sidebar, dan jejak audit. Maksimal {MAX_NAME_LENGTH} karakter.</span>
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
@@ -114,9 +114,9 @@ export const ProfileView: React.FC = () => {
             <div className={`${INPUT} bg-slate-50 text-slate-700`}>{ROLE_LABEL[currentUser.role]}</div>
           </div>
         </div>
-        <p className="text-[11px] text-slate-500">Email dan peran diatur oleh Owner di menu Pengguna.</p>
+        <p className="text-xs text-slate-500">Email dan peran diatur oleh Owner di menu Pengguna.</p>
         <div className="flex items-center justify-end gap-3">
-          {!nameChanged && !savingName && <span className="text-[11px] text-slate-500">Ubah nama dulu untuk menyimpan.</span>}
+          {!nameChanged && !savingName && <span className="text-xs text-slate-500">Ubah nama dulu untuk menyimpan.</span>}
           <button type="submit" disabled={savingName || !nameChanged || !trimmedName} className={PRIMARY_BUTTON}>
             {savingName ? 'Menyimpan…' : 'Simpan nama'}
           </button>
@@ -144,7 +144,7 @@ export const ProfileView: React.FC = () => {
           <label className="block text-xs">
             <span className="block text-slate-600 font-semibold mb-1">Kata sandi baru</span>
             <input type={passwordType} autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} className={INPUT} />
-            <span className="block text-[11px] text-slate-500 mt-1">Minimal 8 karakter.</span>
+            <span className="block text-xs text-slate-500 mt-1">Minimal 8 karakter.</span>
           </label>
           <label className="block text-xs">
             <span className="block text-slate-600 font-semibold mb-1">Ulangi kata sandi baru</span>

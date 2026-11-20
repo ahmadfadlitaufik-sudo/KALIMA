@@ -408,7 +408,7 @@ export const FinanceView: React.FC = () => {
             >
               <span>{label}</span>
               {badge && (
-                <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${id === 'piutang' ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-700'}`}>{badge}</span>
+                <span className={`px-1.5 py-0.5 rounded-full text-xs font-mono font-bold ${id === 'piutang' ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-700'}`}>{badge}</span>
               )}
             </button>
           ))}
@@ -436,7 +436,7 @@ export const FinanceView: React.FC = () => {
       {activeTab === 'pl_opex' && isOwner && (
         <div className="space-y-5">
           {/* Header & Filter Periode */}
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-[#121620] p-4 rounded-2xl border border-slate-800/80">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 surface-card p-4 rounded-2xl border border-slate-800/80">
             <div>
               <h2 className="text-base font-bold text-white tracking-tight">
                 Laporan Laba Rugi
@@ -510,7 +510,7 @@ export const FinanceView: React.FC = () => {
               {filterType === 'custom' && (
                 <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-200">
                   <div className="flex items-center gap-1 text-xs text-slate-300">
-                    <span className="text-[11px] text-slate-400">Dari:</span>
+                    <span className="text-xs text-slate-400">Dari:</span>
                     <input
                       type="date"
                       value={customStartDate}
@@ -520,7 +520,7 @@ export const FinanceView: React.FC = () => {
                   </div>
                   <span className="text-slate-500 text-xs">-</span>
                   <div className="flex items-center gap-1 text-xs text-slate-300">
-                    <span className="text-[11px] text-slate-400">Sampai:</span>
+                    <span className="text-xs text-slate-400">Sampai:</span>
                     <input
                       type="date"
                       value={customEndDate}
@@ -552,37 +552,37 @@ export const FinanceView: React.FC = () => {
 
           {/* 4 Financial Tiles */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800/80">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800/80">
               <div className="text-xs text-slate-400 mb-1">Penjualan bersih</div>
               <div className="text-lg sm:text-2xl font-black text-white font-mono">
                 Rp {netSales.toLocaleString('id-ID')}
               </div>
-              <div className="text-[11px] text-slate-400 mt-1">
+              <div className="text-xs text-slate-400 mt-1">
                 Sebelum diskon Rp {grossSales.toLocaleString('id-ID')} (diskon Rp {totalDiskon.toLocaleString('id-ID')})
               </div>
             </div>
 
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800/80">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800/80">
               <div className="text-xs text-slate-400 mb-1">Laba kotor</div>
               <div className="text-lg sm:text-2xl font-black text-indigo-700 font-mono">
                 Rp {grossProfit.toLocaleString('id-ID')}
               </div>
-              <div className="text-[11px] text-slate-400 mt-1">
+              <div className="text-xs text-slate-400 mt-1">
                 Margin: {netSales > 0 ? ((grossProfit / netSales) * 100).toFixed(1) : 0}%
               </div>
             </div>
 
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800/80">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800/80">
               <div className="text-xs text-slate-400 mb-1">Biaya operasional</div>
               <div className="text-lg sm:text-2xl font-black text-slate-900 font-mono">
                 Rp {totalOpex.toLocaleString('id-ID')}
               </div>
-              <div className="text-[11px] text-slate-400 mt-1">
+              <div className="text-xs text-slate-400 mt-1">
                 {monthOpex.length} pos pengeluaran tercatat
               </div>
             </div>
 
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800/80">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800/80">
               <div className="text-xs text-slate-400 mb-1">Laba bersih</div>
               <div
                 className={`text-lg sm:text-2xl font-black font-mono ${
@@ -591,7 +591,7 @@ export const FinanceView: React.FC = () => {
               >
                 Rp {netProfit.toLocaleString('id-ID')}
               </div>
-              <div className="text-[11px] text-slate-400 mt-1">
+              <div className="text-xs text-slate-400 mt-1">
                 Margin bersih: {netSales > 0 ? ((netProfit / netSales) * 100).toFixed(1) : 0}%
               </div>
             </div>
@@ -611,13 +611,13 @@ export const FinanceView: React.FC = () => {
           {/* Structured P&L Statement & Category Breakdown Table */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* LEFT: P&L Statement */}
-            <div className="bg-[#121620] p-5 rounded-2xl border border-slate-800/80 space-y-3">
+            <div className="surface-card p-5 rounded-2xl border border-slate-800/80 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-indigo-700" />
                   <span>Rincian Laba Rugi · {plPeriodLabel}</span>
                 </h3>
-                <span className="text-[11px] text-slate-400 font-mono bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                <span className="text-xs text-slate-400 font-mono bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
                   Dihitung otomatis
                 </span>
               </div>
@@ -661,7 +661,7 @@ export const FinanceView: React.FC = () => {
             </div>
 
             {/* RIGHT: Tabel Ringkasan Beban Operasional per Kategori */}
-            <div className="bg-[#121620] p-5 rounded-2xl border border-slate-800/80 space-y-3 flex flex-col justify-between">
+            <div className="surface-card p-5 rounded-2xl border border-slate-800/80 space-y-3 flex flex-col justify-between">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
                   <div>
@@ -696,7 +696,7 @@ export const FinanceView: React.FC = () => {
                 {/* Tabel Ringkasan Kategori */}
                 <div className="overflow-x-auto mt-3">
                   <table className="w-full text-left text-xs text-slate-300">
-                    <thead className="bg-[#161c28] border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                    <thead className="surface-card border-b border-slate-800 text-slate-400 uppercase text-xs">
                       <tr>
                         <th className="py-2 px-2.5">Kategori Beban</th>
                         <th className="py-2 px-2 text-center">Freq</th>
@@ -727,7 +727,7 @@ export const FinanceView: React.FC = () => {
                               <td className="py-2 px-2.5">
                                 <div className="flex items-center gap-1.5">
                                   <span
-                                    className={`px-1.5 py-0.5 rounded-full border text-[11px] font-semibold ${getCategoryBadgeColor(
+                                    className={`px-1.5 py-0.5 rounded-full border text-xs font-semibold ${getCategoryBadgeColor(
                                       cat.kategori
                                     )}`}
                                   >
@@ -749,7 +749,7 @@ export const FinanceView: React.FC = () => {
                                       style={{ width: `${Math.min(100, pctNum)}%` }}
                                     />
                                   </div>
-                                  <span className="font-mono text-[11px] text-slate-300">
+                                  <span className="font-mono text-xs text-slate-300">
                                     {cat.percent}%
                                   </span>
                                 </div>
@@ -762,7 +762,7 @@ export const FinanceView: React.FC = () => {
                                       isFiltered ? 'ALL' : cat.kategori
                                     )
                                   }
-                                  className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer transition-colors ${
+                                  className={`px-2 py-0.5 rounded text-xs font-semibold cursor-pointer transition-colors ${
                                     isFiltered
                                       ? 'segmented-pill-active font-bold'
                                       : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
@@ -788,7 +788,7 @@ export const FinanceView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedOpexCategoryFilter('ALL')}
-                    className="text-[11px] text-slate-900 hover:underline font-bold cursor-pointer"
+                    className="text-xs text-slate-900 hover:underline font-bold cursor-pointer"
                   >
                     Tampilkan Semua
                   </button>
@@ -798,7 +798,7 @@ export const FinanceView: React.FC = () => {
           </div>
 
           {/* BOTTOM: Buku Kas Detail Pengeluaran (Expense Ledger Table) */}
-          <div className="bg-[#121620] p-5 rounded-2xl border border-slate-800/80 space-y-4">
+          <div className="surface-card p-5 rounded-2xl border border-slate-800/80 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
               <div>
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -903,7 +903,7 @@ export const FinanceView: React.FC = () => {
                     }`}
                   >
                     <span>{cat.kategori}</span>
-                    <span className="font-mono text-[11px] opacity-80">
+                    <span className="font-mono text-xs opacity-80">
                       ({cat.count})
                     </span>
                   </button>
@@ -914,7 +914,7 @@ export const FinanceView: React.FC = () => {
             {/* Detailed Table */}
             <div className="overflow-x-auto rounded-xl border border-slate-800">
               <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-[#161c28] border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                <thead className="surface-card border-b border-slate-800 text-slate-400 uppercase text-xs">
                   <tr>
                     <th className="py-2.5 px-3">Tanggal</th>
                     <th className="py-2.5 px-3">Kategori</th>
@@ -941,7 +941,7 @@ export const FinanceView: React.FC = () => {
                         </td>
                         <td className="py-2.5 px-3">
                           <span
-                            className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${getCategoryBadgeColor(
+                            className={`px-2 py-0.5 rounded-full border text-xs font-semibold ${getCategoryBadgeColor(
                               b.kategori
                             )}`}
                           >
@@ -1007,7 +1007,7 @@ export const FinanceView: React.FC = () => {
       {/* TAB 3: PIUTANG & JATUH TEMPO SECTION */}
       {activeTab === 'piutang' && (
         <div className="space-y-4">
-          <div className="bg-[#121620] p-5 rounded-2xl border border-slate-800/80 space-y-4">
+          <div className="surface-card p-5 rounded-2xl border border-slate-800/80 space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
               <div>
                 <h2 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
@@ -1056,7 +1056,7 @@ export const FinanceView: React.FC = () => {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="font-semibold text-slate-900">{ord.customerNama}</div>
-                          <div className="font-mono text-[11px] text-slate-500">{ord.noOrder} · {ord.tanggal}</div>
+                          <div className="font-mono text-xs text-slate-500">{ord.noOrder} · {ord.tanggal}</div>
                         </div>
                         <div className="text-right font-mono font-bold text-rose-700 whitespace-nowrap">Rp {ord.sisaPiutang.toLocaleString('id-ID')}</div>
                       </div>
@@ -1077,7 +1077,7 @@ export const FinanceView: React.FC = () => {
             {/* Laptop: tabel */}
             <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-[#161c28] border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                <thead className="surface-card border-b border-slate-800 text-slate-400 uppercase text-xs">
                   <tr>
                     <th className="py-2.5 px-3">No. Order & Tgl</th>
                     <th className="py-2.5 px-3">Channel & Pelanggan</th>
@@ -1103,11 +1103,11 @@ export const FinanceView: React.FC = () => {
                         <tr key={ord.id} className="hover:bg-slate-800/40 transition-colors">
                           <td className="py-2.5 px-3">
                             <div className="font-mono font-bold text-white">{ord.noOrder}</div>
-                            <div className="text-[11px] text-slate-400">{ord.tanggal}</div>
+                            <div className="text-xs text-slate-400">{ord.tanggal}</div>
                           </td>
                           <td className="py-2.5 px-3">
                             <div className="font-semibold text-white">{ord.customerNama}</div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-xs text-slate-400">
                               {ord.channel} · Telp: {ord.customerHp}
                             </div>
                           </td>
@@ -1118,7 +1118,7 @@ export const FinanceView: React.FC = () => {
                               {ord.jatuhTempo || 'Tidak ditentukan'}
                             </span>
                             {isOverdue && (
-                              <span className="block w-fit mt-0.5 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-semibold whitespace-nowrap">
+                              <span className="block w-fit mt-0.5 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold whitespace-nowrap">
                                 Lewat jatuh tempo
                               </span>
                             )}
@@ -1178,7 +1178,7 @@ export const FinanceView: React.FC = () => {
       {/* Modal Add OPEX */}
       {isAddOpexOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-[#121620] border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
+          <div className="w-full max-w-sm surface-card border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
             <h3 className="text-sm font-bold text-white">Catat Biaya Operasional (OPEX)</h3>
 
             <form onSubmit={handleSaveOpex} className="space-y-3">
@@ -1235,7 +1235,7 @@ export const FinanceView: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <div className="text-[11px] text-slate-900/90 mt-0.5">
+                <div className="text-xs text-slate-900/90 mt-0.5">
                   Saldo akun terpilih akan otomatis berkurang & mutasi kas tercatat seketika
                 </div>
               </div>
@@ -1287,13 +1287,13 @@ export const FinanceView: React.FC = () => {
       {/* Modal Edit OPEX */}
       {editingOpex && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm bg-[#121620] border border-slate-200 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
+          <div className="w-full max-w-sm surface-card border border-slate-200 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Edit2 className="w-4 h-4 text-slate-900" />
                 <span>Edit Biaya Operasional (OPEX)</span>
               </h3>
-              <span className="text-[11px] font-mono text-slate-500">
+              <span className="text-xs font-mono text-slate-500">
                 #{editingOpex.id.substring(0, 8)}
               </span>
             </div>
@@ -1363,7 +1363,7 @@ export const FinanceView: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <div className="text-[11px] text-slate-400 mt-0.5">
+                <div className="text-xs text-slate-400 mt-0.5">
                   Mengubah akun atau nominal akan otomatis menyesuaikan saldo kas terkait.
                 </div>
               </div>
@@ -1415,7 +1415,7 @@ export const FinanceView: React.FC = () => {
       {/* Settle Modal */}
       {settleOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-[#121620] border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
+          <div className="w-full max-w-sm surface-card border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
             <h3 className="text-sm font-bold text-white">
               Pelunasan Piutang #{settleOrder.noOrder}
             </h3>
@@ -1492,7 +1492,7 @@ export const FinanceView: React.FC = () => {
       {/* MODAL TAMBAH KATEGORI KUSTOM BARU */}
       {isAddCategoryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm bg-[#121620] border border-slate-200 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
+          <div className="w-full max-w-sm surface-card border border-slate-200 rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Plus className="w-4 h-4 text-slate-900" />
@@ -1531,7 +1531,7 @@ export const FinanceView: React.FC = () => {
                 <div className="font-semibold text-slate-300">Kategori yang sudah terdaftar ({allAvailableCategories.length}):</div>
                 <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto pt-1">
                   {allAvailableCategories.map((c) => (
-                    <span key={c} className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-300">
+                    <span key={c} className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-xs text-slate-300">
                       {c}
                     </span>
                   ))}
@@ -1561,7 +1561,7 @@ export const FinanceView: React.FC = () => {
       {/* MODAL KONFIRMASI KOSONGKAN DATA OPEX */}
       {isConfirmClearOpexOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-[#121620] border border-rose-500/40 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+          <div className="surface-card border border-rose-500/40 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
             <div className="flex items-center gap-3 text-rose-700">
               <div className="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />

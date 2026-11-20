@@ -577,7 +577,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                   >
                     <div className="text-xs font-semibold">{ch.name}</div>
                     {ch.adminFeePercent > 0 && (
-                      <div className={`text-[11px] mt-0.5 ${isSelected ? 'text-slate-300 font-medium' : 'text-slate-500'}`}>Biaya {ch.adminFeePercent}%</div>
+                      <div className={`text-xs mt-0.5 ${isSelected ? 'text-slate-300 font-medium' : 'text-slate-500'}`}>Biaya {ch.adminFeePercent}%</div>
                     )}
                   </button>
                 );
@@ -806,7 +806,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                             {sku.sku}
                           </span>
                           <span
-                            className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold tabular-nums shrink-0 ${
+                            className={`text-xs px-1.5 py-0.5 rounded-full font-bold tabular-nums shrink-0 ${
                               stockGudang < 0
                                 ? 'bg-rose-100 text-rose-800 border border-rose-300'
                                 : isOutOfStock
@@ -822,7 +822,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                         <div className="text-slate-800 text-xs font-medium line-clamp-2 leading-snug">
                           {sku.name}
                         </div>
-                        <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-500">
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-slate-500">
                           <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 font-bold rounded">
                             {sku.size || 'OS'}
                           </span>
@@ -839,7 +839,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                           Rp {sku.price.toLocaleString('id-ID')}
                         </span>
                         {inCart ? (
-                          <span className="bg-slate-900 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-md">
+                          <span className="bg-slate-900 text-white text-xs font-bold px-1.5 py-0.2 rounded-md">
                             {inCart.qty}x
                           </span>
                         ) : (
@@ -925,7 +925,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                               {skuObj?.name || it.sku}
                             </span>
                             {isCustomized && (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
                                 Harga Khusus / Custom
                               </span>
                             )}
@@ -999,13 +999,13 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                             <button
                               type="button"
                               onClick={() => handleUpdatePrice(it.sku, undefined)}
-                              className="text-[11px] text-amber-700 hover:text-rose-600 font-semibold underline cursor-pointer"
+                              className="text-xs text-amber-700 hover:text-rose-600 font-semibold underline cursor-pointer"
                               title={`Kembalikan ke harga normal Rp ${defaultPrice.toLocaleString('id-ID')}`} aria-label={`Kembalikan ke harga normal Rp ${defaultPrice.toLocaleString('id-ID')}`}
                             >
                               Reset Normal (Rp {defaultPrice.toLocaleString('id-ID')})
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-xs text-slate-400">
                               (Harga Normal)
                             </span>
                           )}
@@ -1036,7 +1036,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
 
                           {/* Subtotal */}
                           <div className="text-right min-w-[90px]">
-                            <div className="text-[11px] text-slate-400 font-medium">Subtotal</div>
+                            <div className="text-xs text-slate-400 font-medium">Subtotal</div>
                             <div className="font-bold text-slate-900 tabular-nums font-mono text-xs sm:text-sm">
                               Rp {(price * it.qty).toLocaleString('id-ID')}
                             </div>
@@ -1183,7 +1183,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                 </label>
                 {potongOngkirDariKas && (
                   <div>
-                    <label className="block text-[11px] text-amber-800 font-medium mb-1">
+                    <label className="block text-xs text-amber-800 font-medium mb-1">
                       Pilih Akun Kas/Bank untuk Dipotong Ongkir:
                     </label>
                     <select
@@ -1198,7 +1198,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
                         </option>
                       ))}
                     </select>
-                    <p className="text-[11px] text-amber-700 mt-1 font-medium">
+                    <p className="text-xs text-amber-700 mt-1 font-medium">
                       Saldo akun ini akan dipotong Rp {ongkir.toLocaleString('id-ID')} saat transaksi disimpan.
                     </p>
                   </div>

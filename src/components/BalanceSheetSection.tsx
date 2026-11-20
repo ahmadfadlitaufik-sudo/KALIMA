@@ -468,7 +468,7 @@ export const BalanceSheetSection: React.FC = () => {
     <div className="space-y-6">
       {/* Toast Feedback */}
       {toastMsg && (
-        <div className="fixed top-5 right-5 z-50 bg-[#161c28] border border-amber-500/60 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-3">
+        <div className="fixed top-5 right-5 z-50 surface-card border border-amber-500/60 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-3">
           <CheckCircle2 className="w-5 h-5 text-indigo-700 shrink-0" />
           <span className="text-xs font-medium">{toastMsg}</span>
           <button aria-label="Tutup" data-modal-close onClick={() => setToastMsg(null)} className="text-slate-400 hover:text-white p-1">
@@ -566,7 +566,7 @@ export const BalanceSheetSection: React.FC = () => {
       {/* Top Metric Cards: Rasio & Kesehatan Finansial */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         {/* 1. Total Aset */}
-        <div className="bg-[#121620] p-4 rounded-2xl border border-slate-850 border-t-2 border-t-emerald-400 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
+        <div className="surface-card p-4 rounded-2xl border border-slate-850 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
           <div className="flex items-center justify-between text-slate-400 text-xs mb-1.5">
             <span className="font-semibold tracking-wider text-xs">TOTAL AKTIVA (ASET)</span>
             <span className="p-1.5 rounded-lg bg-emerald-500/10 text-indigo-700">
@@ -583,7 +583,7 @@ export const BalanceSheetSection: React.FC = () => {
         </div>
 
         {/* 2. Total Kewajiban */}
-        <div className="bg-[#121620] p-4 rounded-2xl border border-slate-850 border-t-2 border-t-rose-400 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
+        <div className="surface-card p-4 rounded-2xl border border-slate-850 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
           <div className="flex items-center justify-between text-slate-400 text-xs mb-1.5">
             <span className="font-semibold tracking-wider text-xs">TOTAL KEWAJIBAN (HUTANG)</span>
             <span className="p-1.5 rounded-lg bg-rose-500/10 text-rose-700">
@@ -600,7 +600,7 @@ export const BalanceSheetSection: React.FC = () => {
         </div>
 
         {/* 3. Total Ekuitas */}
-        <div className="bg-[#121620] p-4 rounded-2xl border border-slate-850 border-t-2 border-t-blue-400 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
+        <div className="surface-card p-4 rounded-2xl border border-slate-850 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
           <div className="flex items-center justify-between text-slate-400 text-xs mb-1.5">
             <span className="font-semibold tracking-wider text-xs">TOTAL EKUITAS (MODAL)</span>
             <span className="p-1.5 rounded-lg bg-blue-500/10 text-slate-900">
@@ -617,7 +617,7 @@ export const BalanceSheetSection: React.FC = () => {
         </div>
 
         {/* 4. Current Ratio */}
-        <div className="bg-[#121620] p-4 rounded-2xl border border-slate-850 border-t-2 border-t-purple-400 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
+        <div className="surface-card p-4 rounded-2xl border border-slate-850 shadow-sm relative overflow-hidden group hover:border-slate-700 transition-all">
           <div className="flex items-center justify-between text-slate-400 text-xs mb-1.5">
             <span className="font-semibold tracking-wider text-xs">RASIO LANCAR</span>
             <span className="p-1.5 rounded-lg bg-purple-500/10 text-slate-900">
@@ -634,7 +634,7 @@ export const BalanceSheetSection: React.FC = () => {
         </div>
 
         {/* 5. Modal Kerja Bersih */}
-        <div className="bg-[#121620] p-4 rounded-2xl border border-slate-850 border-t-2 border-t-amber-400 shadow-sm col-span-2 lg:col-span-1 relative overflow-hidden group hover:border-slate-700 transition-all">
+        <div className="surface-card p-4 rounded-2xl border border-slate-850 shadow-sm col-span-2 lg:col-span-1 relative overflow-hidden group hover:border-slate-700 transition-all">
           <div className="flex items-center justify-between text-slate-400 text-xs mb-1.5">
             <span className="font-semibold tracking-wider text-xs">MODAL KERJA BERSIH</span>
             <span className="p-1.5 rounded-lg bg-slate-100 text-slate-900">
@@ -660,7 +660,7 @@ export const BalanceSheetSection: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-bold text-white">Keseimbangan Pembukuan Neraca:</span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold border ${
+              <span className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold border ${
                 isBalanced
                   ? 'bg-emerald-500/15 text-indigo-700 border-emerald-500/30'
                   : 'bg-rose-500/15 text-rose-700 border-rose-500/30'
@@ -695,7 +695,7 @@ export const BalanceSheetSection: React.FC = () => {
       </div>
 
       {/* Sub-View Navigation Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#121620] p-1.5 rounded-2xl border border-slate-800 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 surface-card p-1.5 rounded-2xl border border-slate-800 shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -722,7 +722,7 @@ export const BalanceSheetSection: React.FC = () => {
             <BookOpen className="w-3.5 h-3.5" />
             <span>Buku Jurnal</span>
             <span
-              className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold ${
+              className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
                 activeSubView === 'jurnal'
                   ? 'bg-slate-950 text-slate-900'
                   : 'bg-slate-800 text-slate-300'
@@ -744,7 +744,7 @@ export const BalanceSheetSection: React.FC = () => {
             <CreditCard className="w-3.5 h-3.5" />
             <span>Utang Dagang</span>
             <span
-              className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold ${
+              className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
                 activeSubView === 'buku_besar'
                   ? 'bg-slate-950 text-rose-700'
                   : 'bg-rose-500/20 text-rose-700 border border-rose-500/30'
@@ -767,7 +767,7 @@ export const BalanceSheetSection: React.FC = () => {
         {/* =================================================================== */}
         {/* KOLOM KIRI: ASET / AKTIVA */}
         {/* =================================================================== */}
-        <div className="bg-[#121620] rounded-3xl border border-slate-800/90 overflow-hidden shadow-sm">
+        <div className="surface-card rounded-3xl border border-slate-800/90 overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
             <h3 className="font-bold text-white text-sm flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
@@ -796,7 +796,7 @@ export const BalanceSheetSection: React.FC = () => {
                 <div className="flex items-center justify-between text-slate-200 font-semibold">
                   <div className="flex items-center gap-2">
                     <span>Kas dan Setara Kas</span>
-                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                    <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
                       {cashAccounts.length} Akun
                     </span>
                   </div>
@@ -808,7 +808,7 @@ export const BalanceSheetSection: React.FC = () => {
                         setJournalFilter('kas_bank');
                         setActiveSubView('jurnal');
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-slate-900 border border-blue-500/25 text-[11px] font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-slate-900 border border-blue-500/25 text-xs font-medium transition-colors cursor-pointer"
                       title="Klik untuk membuka buku jurnal akun Kas/Bank" aria-label="Klik untuk membuka buku jurnal akun Kas/Bank"
                     >
                       <span>Jurnal</span>
@@ -816,7 +816,7 @@ export const BalanceSheetSection: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <div className="text-[11px] text-slate-900/80 flex items-center gap-1">
+                <div className="text-xs text-slate-900/80 flex items-center gap-1">
                   <span>Terkredit otomatis saat pelunasan utang vendor</span>
                 </div>
                 <div className="pl-3 space-y-1 text-xs text-slate-400 border-l border-slate-800">
@@ -957,7 +957,7 @@ export const BalanceSheetSection: React.FC = () => {
         {/* =================================================================== */}
         {/* KOLOM KANAN: KEWAJIBAN & EKUITAS / PASIVA */}
         {/* =================================================================== */}
-        <div className="bg-[#121620] rounded-3xl border border-slate-800/90 overflow-hidden shadow-sm">
+        <div className="surface-card rounded-3xl border border-slate-800/90 overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
             <h3 className="font-bold text-white text-sm flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-400" />
@@ -994,7 +994,7 @@ export const BalanceSheetSection: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setActiveSubView('buku_besar')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-indigo-700 border border-emerald-500/25 text-[11px] font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-indigo-700 border border-emerald-500/25 text-xs font-medium transition-colors cursor-pointer"
                       title="Klik untuk membuka Buku Besar Pembantu Utang Dagang" aria-label="Klik untuk membuka Buku Besar Pembantu Utang Dagang"
                     >
                       <span>Buku Besar</span>
@@ -1002,7 +1002,7 @@ export const BalanceSheetSection: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <div className="text-[11px] text-indigo-700/80 flex items-center gap-1">
+                <div className="text-xs text-indigo-700/80 flex items-center gap-1">
                   <span>Terdebit otomatis mengurangi kewajiban saat dibayar</span>
                 </div>
                 <div className="pl-3 space-y-1 text-xs text-slate-400 border-l border-slate-800">
@@ -1059,7 +1059,7 @@ export const BalanceSheetSection: React.FC = () => {
                 <div className="flex items-center justify-between text-slate-300">
                   <div className="flex items-center gap-1">
                     <span>Laba Bersih Periode Berjalan</span>
-                    <span className="text-[11px] text-slate-500">(dari Laba Rugi)</span>
+                    <span className="text-xs text-slate-500">(dari Laba Rugi)</span>
                   </div>
                   <span className={`font-mono font-bold ${equitySummary.labaPeriodeBerjalan >= 0 ? 'text-indigo-700' : 'text-rose-700'}`}>
                     Rp {equitySummary.labaPeriodeBerjalan.toLocaleString('id-ID')}
@@ -1099,7 +1099,7 @@ export const BalanceSheetSection: React.FC = () => {
       {/* Visual Chart Section: Komposisi Struktur Aset & Pasiva (Recharts) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chart 1: Donut Komposisi Aset */}
-        <div className="bg-[#121620] p-5 rounded-3xl border border-slate-800/80 shadow-sm space-y-3">
+        <div className="surface-card p-5 rounded-3xl border border-slate-800/80 shadow-sm space-y-3">
           <h4 className="text-xs font-bold text-white flex items-center gap-2">
             <PieChartIcon className="w-3.5 h-3.5 text-indigo-700" />
             Struktur Komposisi Aset (Aktiva)
@@ -1139,7 +1139,7 @@ export const BalanceSheetSection: React.FC = () => {
         </div>
 
         {/* Chart 2: Donut Komposisi Pasiva */}
-        <div className="bg-[#121620] p-5 rounded-3xl border border-slate-800/80 shadow-sm space-y-3">
+        <div className="surface-card p-5 rounded-3xl border border-slate-800/80 shadow-sm space-y-3">
           <h4 className="text-xs font-bold text-white flex items-center gap-2">
             <PieChartIcon className="w-3.5 h-3.5 text-slate-900" />
             Struktur Pendanaan & Modal (Pasiva)
@@ -1179,7 +1179,7 @@ export const BalanceSheetSection: React.FC = () => {
         </div>
 
         {/* Chart 3: Bar Komparasi Aset vs Liabilitas vs Ekuitas */}
-        <div className="bg-[#121620] p-5 rounded-3xl border border-slate-800/80 shadow-sm space-y-3">
+        <div className="surface-card p-5 rounded-3xl border border-slate-800/80 shadow-sm space-y-3">
           <h4 className="text-xs font-bold text-white flex items-center gap-2">
             <Layers className="w-3.5 h-3.5 text-slate-900" />
             Perbandingan Aset vs Hutang vs Ekuitas
@@ -1224,7 +1224,7 @@ export const BalanceSheetSection: React.FC = () => {
                   <h3 className="font-bold text-white text-sm">
                     Buku Jurnal
                   </h3>
-                  <span className="bg-emerald-500/10 text-indigo-700 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold text-[11px]">
+                  <span className="bg-emerald-500/10 text-indigo-700 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold text-xs">
                     Double-Entry System
                   </span>
                 </div>
@@ -1245,40 +1245,40 @@ export const BalanceSheetSection: React.FC = () => {
 
           {/* Quick Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div className="bg-[#121620] p-3.5 rounded-2xl border border-slate-800">
+            <div className="surface-card p-3.5 rounded-2xl border border-slate-800">
               <span className="text-slate-400 text-xs block mb-1">Total Bukti Jurnal</span>
               <div className="text-lg font-bold font-mono text-white">{filteredJournalEntries.length} Jurnal</div>
-              <span className="text-[11px] text-slate-500 mt-0.5 block">Tercatat di sistem</span>
+              <span className="text-xs text-slate-500 mt-0.5 block">Tercatat di sistem</span>
             </div>
 
-            <div className="bg-[#121620] p-3.5 rounded-2xl border border-slate-800">
+            <div className="surface-card p-3.5 rounded-2xl border border-slate-800">
               <span className="text-slate-400 text-xs block mb-1">Total Terdebit (Debit)</span>
               <div className="text-lg font-bold font-mono text-indigo-700">
                 Rp {filteredJournalEntries.reduce((s, j) => s + j.totalDebit, 0).toLocaleString('id-ID')}
               </div>
-              <span className="text-[11px] text-slate-500 mt-0.5 block">Mengurangi utang & aset</span>
+              <span className="text-xs text-slate-500 mt-0.5 block">Mengurangi utang & aset</span>
             </div>
 
-            <div className="bg-[#121620] p-3.5 rounded-2xl border border-slate-800">
+            <div className="surface-card p-3.5 rounded-2xl border border-slate-800">
               <span className="text-slate-400 text-xs block mb-1">Total Terkredit (Kredit)</span>
               <div className="text-lg font-bold font-mono text-rose-700">
                 Rp {filteredJournalEntries.reduce((s, j) => s + j.totalKredit, 0).toLocaleString('id-ID')}
               </div>
-              <span className="text-[11px] text-slate-500 mt-0.5 block">Mengurangi kas / aset</span>
+              <span className="text-xs text-slate-500 mt-0.5 block">Mengurangi kas / aset</span>
             </div>
 
-            <div className="bg-[#121620] p-3.5 rounded-2xl border border-slate-800">
+            <div className="surface-card p-3.5 rounded-2xl border border-slate-800">
               <span className="text-slate-400 text-xs block mb-1">Keseimbangan Pembukuan</span>
               <div className="text-sm font-bold font-mono text-indigo-700 flex items-center gap-1.5 mt-1">
                 <CheckCircle2 className="w-4 h-4 text-indigo-700" />
                 <span>100% Balans</span>
               </div>
-              <span className="text-[11px] text-indigo-700/80 mt-0.5 block">Debit = Kredit (Selisih Rp 0)</span>
+              <span className="text-xs text-indigo-700/80 mt-0.5 block">Debit = Kredit (Selisih Rp 0)</span>
             </div>
           </div>
 
           {/* Controls: Filter & Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#121620] p-3 rounded-2xl border border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 surface-card p-3 rounded-2xl border border-slate-800">
             <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
               <span className="text-slate-400 text-xs pr-1">Filter:</span>
               <button
@@ -1329,7 +1329,7 @@ export const BalanceSheetSection: React.FC = () => {
 
           {/* Vouchers List */}
           {filteredJournalEntries.length === 0 ? (
-            <div className="bg-[#121620] rounded-2xl border border-slate-800 p-12 text-center text-slate-400 space-y-2">
+            <div className="surface-card rounded-2xl border border-slate-800 p-12 text-center text-slate-400 space-y-2">
               <BookOpen className="w-8 h-8 text-slate-600 mx-auto" />
               <div className="font-semibold text-white">Tidak ada jurnal ditemukan</div>
               <p className="text-xs text-slate-500">Coba ubah kata kunci pencarian atau ganti filter kategori.</p>
@@ -1339,17 +1339,17 @@ export const BalanceSheetSection: React.FC = () => {
               {filteredJournalEntries.map((je) => (
                 <div
                   key={je.id}
-                  className="bg-[#121620] rounded-2xl border border-slate-800 overflow-hidden shadow-sm hover:border-slate-700 transition-colors"
+                  className="surface-card rounded-2xl border border-slate-800 overflow-hidden shadow-sm hover:border-slate-700 transition-colors"
                 >
                   {/* Voucher Header */}
                   <div className="px-4 py-3 bg-slate-900/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2.5">
                       <span className="font-mono font-bold text-slate-900 text-sm">{je.noJurnal}</span>
                       <span className="text-slate-400 font-mono text-xs">• {je.tanggal} {je.waktu || '10:00'}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-indigo-700 border border-emerald-500/20">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-indigo-700 border border-emerald-500/20">
                         {je.tipe === 'pembayaran_utang_vendor' ? 'Pembayaran Utang Vendor' : je.tipe}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-blue-500/10 text-slate-900 border border-blue-500/20 flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-blue-500/10 text-slate-900 border border-blue-500/20 flex items-center gap-1">
                         <Check className="w-2.5 h-2.5" /> Seimbang
                       </span>
                     </div>
@@ -1400,7 +1400,7 @@ export const BalanceSheetSection: React.FC = () => {
                               )}
                             </td>
                             <td className="px-4 py-2.5 text-center">
-                              <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                              <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
                                 it.category === 'Kewajiban'
                                   ? 'bg-rose-500/10 text-rose-700 border border-rose-500/20'
                                   : 'bg-emerald-500/10 text-indigo-700 border border-emerald-500/20'
@@ -1461,7 +1461,7 @@ export const BalanceSheetSection: React.FC = () => {
                   <h3 className="font-bold text-white text-sm">
                     Buku Besar Pembantu Utang Dagang (A/P Subsidiary Ledger)
                   </h3>
-                  <span className="bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded font-mono font-bold text-[11px]">
+                  <span className="bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded font-mono font-bold text-xs">
                     Akun: 2-10100
                   </span>
                 </div>
@@ -1482,13 +1482,13 @@ export const BalanceSheetSection: React.FC = () => {
 
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800">
               <span className="text-slate-400 text-xs block mb-1">Saldo Awal Utang</span>
               <div className="text-lg font-bold font-mono text-slate-300">Rp 0</div>
               <span className="text-xs text-slate-500 mt-1 block">Awal periode</span>
             </div>
 
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800">
               <span className="text-slate-400 text-xs block mb-1">Total Tagihan PO (Kredit +)</span>
               <div className="text-lg font-bold font-mono text-rose-700">
                 Rp {apLedgerData.totalKreditUtang.toLocaleString('id-ID')}
@@ -1496,7 +1496,7 @@ export const BalanceSheetSection: React.FC = () => {
               <span className="text-xs text-slate-500 mt-1 block">Kewajiban pengadaan bahan</span>
             </div>
 
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800">
               <span className="text-slate-400 text-xs block mb-1">Total Pelunasan (Debit -)</span>
               <div className="text-lg font-bold font-mono text-indigo-700">
                 Rp {apLedgerData.totalDebitPelunasan.toLocaleString('id-ID')}
@@ -1504,7 +1504,7 @@ export const BalanceSheetSection: React.FC = () => {
               <span className="text-xs text-slate-500 mt-1 block">Dibayar via Kas & Bank</span>
             </div>
 
-            <div className="bg-[#121620] p-4 rounded-2xl border border-slate-800 bg-rose-950/20">
+            <div className="surface-card p-4 rounded-2xl border border-slate-800 bg-rose-950/20">
               <span className="text-slate-400 text-xs block mb-1">Saldo Akhir Kewajiban</span>
               <div className="text-lg font-bold font-mono text-rose-700">
                 Rp {apLedgerData.saldoAkhirUtang.toLocaleString('id-ID')}
@@ -1526,7 +1526,7 @@ export const BalanceSheetSection: React.FC = () => {
                 return (
                   <div
                     key={vb.vendorNama}
-                    className="bg-[#121620] p-4 rounded-2xl border border-slate-800 space-y-3 hover:border-slate-700 transition-colors shadow-sm"
+                    className="surface-card p-4 rounded-2xl border border-slate-800 space-y-3 hover:border-slate-700 transition-colors shadow-sm"
                   >
                     <div className="flex items-start justify-between">
                       <div>
@@ -1534,7 +1534,7 @@ export const BalanceSheetSection: React.FC = () => {
                         <span className="text-xs text-slate-400">{vb.totalPO} Purchase Order</span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                        className={`px-2 py-0.5 rounded-full text-xs font-bold border ${
                           vb.sisaHutang === 0
                             ? 'bg-emerald-500/10 text-indigo-700 border-emerald-500/25'
                             : 'bg-rose-500/10 text-rose-700 border border-rose-500/25'
@@ -1546,7 +1546,7 @@ export const BalanceSheetSection: React.FC = () => {
 
                     {/* Progress Bar */}
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-slate-400">
+                      <div className="flex justify-between text-xs text-slate-400">
                         <span>Progres Pelunasan:</span>
                         <span className="font-mono font-bold text-white">{payPct}%</span>
                       </div>
@@ -1581,7 +1581,7 @@ export const BalanceSheetSection: React.FC = () => {
           </div>
 
           {/* Detailed Ledger Movement Table */}
-          <div className="bg-[#121620] rounded-2xl border border-slate-800 overflow-hidden shadow-sm space-y-2">
+          <div className="surface-card rounded-2xl border border-slate-800 overflow-hidden shadow-sm space-y-2">
             <div className="px-5 py-3.5 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
               <h4 className="font-bold text-white text-xs flex items-center gap-2">
                 <FileText className="w-3.5 h-3.5 text-slate-900" />
@@ -1762,7 +1762,7 @@ const BalanceConfigModal: React.FC<BalanceConfigModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-[#121620] border border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs text-slate-300">
+      <div className="surface-card border border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs text-slate-300">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-slate-100 text-slate-900 border border-slate-200">
@@ -1773,7 +1773,7 @@ const BalanceConfigModal: React.FC<BalanceConfigModalProps> = ({
               <p className="text-xs text-slate-400">Modal disetor, akumulasi laba ditahan, dan pengambilan prive.</p>
             </div>
           </div>
-          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-white p-1">
+          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-white p-2">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -1923,7 +1923,7 @@ const FixedAssetFormModal: React.FC<FixedAssetFormModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-[#121620] border border-slate-800 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs text-slate-300">
+      <div className="surface-card border border-slate-800 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs text-slate-300">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-blue-500/10 text-slate-900 border border-blue-500/20">
@@ -1936,7 +1936,7 @@ const FixedAssetFormModal: React.FC<FixedAssetFormModalProps> = ({
               <p className="text-xs text-slate-400">Mesin sablon, rak gudang, perangkat kantor.</p>
             </div>
           </div>
-          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-white p-1">
+          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-white p-2">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -2111,7 +2111,7 @@ const PrintBalanceSheetModal: React.FC<PrintBalanceSheetModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-[#121620] border border-slate-800 rounded-3xl w-full max-w-3xl max-h-[95vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95">
+      <div className="surface-card border border-slate-800 rounded-3xl w-full max-w-3xl max-h-[95vh] flex flex-col shadow-2xl animate-in fade-in zoom-in-95">
         {/* Header Controls */}
         <div className="px-6 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
           <div className="text-xs text-slate-400">Pratinjau Laporan Neraca Keuangan Resmi Kalima</div>
@@ -2123,7 +2123,7 @@ const PrintBalanceSheetModal: React.FC<PrintBalanceSheetModalProps> = ({
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak / Simpan PDF</span>
             </button>
-            <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-white p-1 rounded-lg">
+            <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-white p-2 rounded-lg">
               <X className="w-5 h-5" />
             </button>
           </div>

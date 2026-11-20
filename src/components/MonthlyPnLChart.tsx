@@ -220,7 +220,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
             <Calendar className="w-3.5 h-3.5 text-slate-900" />
             <span>{data.label}</span>
           </div>
-          <span className="text-[11px] text-slate-400 font-mono bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+          <span className="text-xs text-slate-400 font-mono bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
             {data.orderCount} pesanan
           </span>
         </div>
@@ -241,7 +241,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
             </span>
             <span className="font-bold">
               {formatRupiah(data.hpp)}
-              <span className="text-[11px] text-slate-400 font-sans ml-1">({data.hppRatio}%)</span>
+              <span className="text-xs text-slate-400 font-sans ml-1">({data.hppRatio}%)</span>
             </span>
           </div>
 
@@ -252,7 +252,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
             </span>
             <span className="font-bold">
               {formatRupiah(data.opex)}
-              <span className="text-[11px] text-slate-400 font-sans ml-1">({data.opexRatio}%)</span>
+              <span className="text-xs text-slate-400 font-sans ml-1">({data.opexRatio}%)</span>
             </span>
           </div>
 
@@ -283,7 +283,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
         </div>
 
         {onSelectMonth && (
-          <div className="mt-2.5 pt-2 border-t border-slate-800/80 text-[11px] text-center text-slate-900/90 font-sans">
+          <div className="mt-2.5 pt-2 border-t border-slate-800/80 text-xs text-center text-slate-900/90 font-sans">
             Klik bar untuk memfilter detail rincian bulan ini
           </div>
         )}
@@ -292,7 +292,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
   };
 
   return (
-    <div className="bg-[#121620] p-5 rounded-3xl border border-slate-800/80 shadow-md space-y-4">
+    <div className="surface-card p-5 rounded-3xl border border-slate-800/80 shadow-md space-y-4">
       {/* Header Visualisasi */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
         <div>
@@ -405,7 +405,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
           <div className="text-lg sm:text-xl font-black text-rose-700 font-mono">
             {formatRupiah(overallSummary.totalHpp)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
+          <div className="text-xs text-slate-400 mt-1 flex items-center gap-1">
             <span>Rasio HPP:</span>
             <strong className="text-rose-700 font-mono">{overallSummary.avgHppRatio.toFixed(1)}%</strong>
           </div>
@@ -422,7 +422,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
               <div className="text-lg sm:text-xl font-black text-slate-900 font-mono truncate">
                 {overallSummary.bestMonth.label}
               </div>
-              <div className="text-[11px] text-slate-400 mt-1 truncate">
+              <div className="text-xs text-slate-400 mt-1 truncate">
                 Laba: <span className="text-indigo-700 font-mono font-semibold">{formatRupiah(overallSummary.bestMonth.labaBersih)}</span> ({overallSummary.bestMonth.marginBersih}%)
               </div>
             </>
@@ -661,11 +661,11 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
               <TableIcon className="w-3.5 h-3.5 text-slate-900" />
               <span>Tabel Rincian Kinerja Finansial Bulanan Kalima</span>
             </h4>
-            <span className="text-[11px] text-slate-400">Semua nominal dalam Rupiah (Rp)</span>
+            <span className="text-xs text-slate-400">Semua nominal dalam Rupiah (Rp)</span>
           </div>
 
           <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-[#161c28] border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+            <thead className="surface-card border-b border-slate-800 text-slate-400 uppercase text-xs">
               <tr>
                 <th className="py-2.5 px-3">Periode Bulan</th>
                 <th className="py-2.5 px-2.5 text-center">Pesanan</th>
@@ -693,7 +693,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
                     <td className="py-2.5 px-3 font-sans font-semibold text-white flex items-center gap-1.5">
                       <span>{row.label}</span>
                       {isSelected && (
-                        <span className="text-[11px] segmented-pill-active font-bold px-1.5 py-0.2 rounded font-sans">
+                        <span className="text-xs segmented-pill-active font-bold px-1.5 py-0.2 rounded font-sans">
                           Dipilih
                         </span>
                       )}
@@ -731,7 +731,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
                 );
               })}
             </tbody>
-            <tfoot className="bg-[#161c28] border-t-2 border-slate-700 font-mono font-bold text-white">
+            <tfoot className="surface-card border-t-2 border-slate-700 font-mono font-bold text-white">
               <tr>
                 <td className="py-2.5 px-3 font-sans">Total Periode</td>
                 <td className="py-2.5 px-2.5 text-center text-slate-400 font-sans">

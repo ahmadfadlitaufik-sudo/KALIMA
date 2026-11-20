@@ -65,29 +65,21 @@
 /* SOFT-CARD NEUMORPHIC TECH THEME (INSPIRED BY REFERENCE DESIGN)            */
 /* ========================================================================= */
 
-/* General Canvas & Layout Backgrounds */
+/* Permukaan bernama (menggantikan penimpaan kelas hex gelap lama) */
 body,
 #root,
-.bg-\[\#0a0d14\],
-.bg-\[\#0c0f14\],
-.bg-\[\#0b0f17\],
-.bg-\[\#0e1219\],
-.bg-\[\#0e1219\]\/90 {
-  background-color: #F5F1E6 !important;
-  color: #23211C !important;
+.surface-canvas {
+  background-color: #F5F1E6;
+  color: #23211C;
 }
 
 /* Kartu standar: putih, border tipis, tanpa bayangan */
-.bg-\[\#121620\],
-.bg-\[\#12161f\],
-.bg-\[\#141d30\],
-.bg-\[\#161c28\],
-aside.bg-\[\#12161f\] {
-  background-color: #ffffff !important;
-  border-color: #E8E3D7 !important;
-  border-radius: 20px !important;
-  box-shadow: none !important;
-  color: #23211C !important;
+.surface-card {
+  background-color: #ffffff;
+  border-color: #E8E3D7;
+  border-radius: 20px;
+  box-shadow: none;
+  color: #23211C;
 }
 
 /* Kartu putih datar: bayangan dibuang, kecuali yang melayang (dropdown, toast, modal) */
@@ -124,12 +116,12 @@ aside.bg-\[\#12161f\] {
 }
 
 /* Modal Inner Boxes */
-.bg-\[\#121622\] {
-  background-color: #ffffff !important;
-  border-color: #E8E3D7 !important;
-  border-radius: 28px !important;
-  box-shadow: 0 25px 50px -12px rgba(35, 33, 28, 0.18) !important;
-  color: #23211C !important;
+.surface-modal {
+  background-color: #ffffff;
+  border-color: #E8E3D7;
+  border-radius: 28px;
+  box-shadow: 0 25px 50px -12px rgba(35, 33, 28, 0.18);
+  color: #23211C;
 }
 
 /* Global Text Colors — dikunci ke tiga tingkat */
@@ -450,4 +442,51 @@ textarea:focus {
 .text-white[class*="bg-violet-700"],
 .text-white[class*="bg-violet-800"] {
   color: #ffffff !important;
+}
+
+/* Placeholder: satu warna, kontras ≥ 4,5:1 di atas isian krem/putih */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-3) !important;
+  opacity: 1;
+}
+
+/* Fokus keyboard: cincin hijau Kalima di semua kontrol non-isian */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid #0E6E48 !important;
+  outline-offset: 2px;
+}
+
+/* Isian: cincin lebih jelas daripada bayangan 8% sebelumnya */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: #0E6E48 !important;
+  box-shadow: 0 0 0 3px rgba(14, 110, 72, 0.28) !important;
+}
+
+/* Gerak berkurang: hilangkan gerak berulang/geser, pertahankan umpan balik (fade, spinner) */
+@media (prefers-reduced-motion: reduce) {
+  .animate-bounce,
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
+  [class*="zoom-in"],
+  [class*="slide-in"] {
+    animation: none !important;
+    transform: none !important;
+  }
+  .transition-transform:hover,
+  .group:hover .group-hover\:scale-105 {
+    transform: none !important;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
 }

@@ -896,7 +896,7 @@ export const ImportExportView: React.FC = () => {
                 <div className="min-w-0 space-y-1">
                   <div className="text-sm font-bold text-slate-900">{t.title}</div>
                   <p className="text-slate-600">{t.purpose}</p>
-                  <code className="block font-mono text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 break-words">{t.columns}</code>
+                  <code className="block font-mono text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 break-words">{t.columns}</code>
                 </div>
                 <button type="button" onClick={() => downloadTemplate(t.type)} className={`${OUTLINE_BUTTON} shrink-0`}>
                   <Download className="w-3.5 h-3.5" /> Unduh template

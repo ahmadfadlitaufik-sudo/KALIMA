@@ -288,7 +288,7 @@ export const SalesView: React.FC = () => {
         : 'bg-white text-slate-700 border-slate-300';
     const label =
       ord.statusOrder === 'selesai' ? 'Selesai' : ord.statusOrder === 'diproses' ? 'Diproses' : ord.statusOrder === 'menunggu_approval_batal' ? 'Minta batal' : 'Batal';
-    return <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap border ${tone}`}>{label}</span>;
+    return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${tone}`}>{label}</span>;
   };
 
   const paymentText = (ord: Order) =>
@@ -532,7 +532,7 @@ export const SalesView: React.FC = () => {
             {periodType === 'custom' && (
               <div className="flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-2xl border border-slate-200">
                 <div className="flex items-center gap-1 text-xs text-slate-700">
-                  <span className="text-[11px] text-slate-500 font-medium">Dari:</span>
+                  <span className="text-xs text-slate-500 font-medium">Dari:</span>
                   <input
                     type="date"
                     value={customStartDate}
@@ -542,7 +542,7 @@ export const SalesView: React.FC = () => {
                 </div>
                 <span className="text-slate-400 text-xs">-</span>
                 <div className="flex items-center gap-1 text-xs text-slate-700">
-                  <span className="text-[11px] text-slate-500 font-medium">Sampai:</span>
+                  <span className="text-xs text-slate-500 font-medium">Sampai:</span>
                   <input
                     type="date"
                     value={customEndDate}
@@ -565,7 +565,7 @@ export const SalesView: React.FC = () => {
               placeholder="Cari No Order, Customer, HP, Resi, SKU..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 pl-9 pr-3 py-2 rounded-2xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
+              className="w-full bg-slate-50 border border-slate-200 pl-9 pr-3 py-2 rounded-2xl text-xs text-slate-800 placeholder-slate-500 focus:outline-none focus:bg-white focus:border-slate-900 transition-colors"
             />
           </div>
 
@@ -705,7 +705,7 @@ export const SalesView: React.FC = () => {
 
         <div className="hidden md:block">
           <table className="w-full text-left text-xs text-slate-700">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px] tracking-wider">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-xs tracking-wider">
               <tr>
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-3">Pelanggan</th>
@@ -730,34 +730,34 @@ export const SalesView: React.FC = () => {
                     <tr key={ord.id} className={`hover:bg-slate-50 align-top ${ord.statusOrder === 'batal' ? 'opacity-60' : ''}`}>
                       <td className="py-3 px-4">
                         <div className="font-mono font-semibold text-slate-900 whitespace-nowrap">{ord.noOrder}</div>
-                        <div className="text-[11px] text-slate-500 whitespace-nowrap">
+                        <div className="text-xs text-slate-500 whitespace-nowrap">
                           {ord.tanggal} · {ord.channel}
                         </div>
-                        {ord.noResi && <div className="text-[11px] text-slate-500 font-mono">Resi {ord.noResi}</div>}
+                        {ord.noResi && <div className="text-xs text-slate-500 font-mono">Resi {ord.noResi}</div>}
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-semibold text-slate-900 truncate max-w-[160px]">{ord.customerNama}</div>
-                        <div className="text-[11px] text-slate-500 truncate max-w-[160px]">{[ord.customerKota, ord.customerHp].filter(Boolean).join(' · ')}</div>
+                        <div className="text-xs text-slate-500 truncate max-w-[160px]">{[ord.customerKota, ord.customerHp].filter(Boolean).join(' · ')}</div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="text-slate-900 whitespace-nowrap">{totalItemsQty} pcs</div>
-                        <div className="text-[11px] text-slate-500 truncate max-w-[180px]" title={ord.items.map((i) => `${i.qty}x ${i.namaProduk}`).join(', ')}>
+                        <div className="text-xs text-slate-500 truncate max-w-[180px]" title={ord.items.map((i) => `${i.qty}x ${i.namaProduk}`).join(', ')}>
                           {ord.items.map((i) => `${i.qty}x ${i.namaProduk}`).join(', ')}
                         </div>
                       </td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                         <div className="font-semibold text-slate-900">Rp {ord.totalTagihan.toLocaleString('id-ID')}</div>
-                        {ord.diskon > 0 && <div className="text-[11px] text-slate-500">diskon Rp {ord.diskon.toLocaleString('id-ID')}</div>}
+                        {ord.diskon > 0 && <div className="text-xs text-slate-500">diskon Rp {ord.diskon.toLocaleString('id-ID')}</div>}
                       </td>
                       {isOwner && (
                         <td className="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                           <div className={`font-semibold ${ord.labaKotor < 0 ? 'text-rose-700' : 'text-slate-900'}`}>Rp {ord.labaKotor.toLocaleString('id-ID')}</div>
-                          <div className="text-[11px] text-slate-500">HPP Rp {ord.totalHpp.toLocaleString('id-ID')}</div>
+                          <div className="text-xs text-slate-500">HPP Rp {ord.totalHpp.toLocaleString('id-ID')}</div>
                         </td>
                       )}
                       <td className="py-3 px-3">
                         <div>{statusBadge(ord)}</div>
-                        <div className="text-[11px] mt-1">{paymentText(ord)}</div>
+                        <div className="text-xs mt-1">{paymentText(ord)}</div>
                       </td>
                       <td className="py-3 px-4">{renderOrderActions(ord)}</td>
                     </tr>
@@ -932,7 +932,7 @@ export const SalesView: React.FC = () => {
                   </label>
                   {refundToCustomer && (
                     <div>
-                      <label className="block text-[11px] text-amber-800 font-medium mb-1">
+                      <label className="block text-xs text-amber-800 font-medium mb-1">
                         Pilih Akun Kas/Bank untuk Dipotong:
                       </label>
                       <select
@@ -946,7 +946,7 @@ export const SalesView: React.FC = () => {
                           </option>
                         ))}
                       </select>
-                      <p className="text-[11px] text-amber-700 mt-1 font-medium">
+                      <p className="text-xs text-amber-700 mt-1 font-medium">
                         Saldo akun ini akan dipotong sebesar Rp {cancelModalOrder.totalTerbayar.toLocaleString('id-ID')}
                       </p>
                     </div>

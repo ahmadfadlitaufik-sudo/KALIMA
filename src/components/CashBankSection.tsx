@@ -402,7 +402,7 @@ export const CashBankSection: React.FC = () => {
           bg: 'from-purple-950/40 to-slate-900/90',
           badge: 'bg-purple-500/20 text-slate-900 border-purple-500/30',
           accent: 'text-slate-900',
-          gradientText: 'from-purple-400 to-pink-300',
+          gradientText: 'from-emerald-600 to-emerald-600',
         };
       default:
         return {
@@ -608,12 +608,12 @@ export const CashBankSection: React.FC = () => {
                         <div className="font-bold text-sm text-white flex items-center gap-1.5">
                           <span>{acc.nama}</span>
                           {acc.isDefault && (
-                            <span className="text-[11px] bg-slate-100 text-slate-900 border border-slate-200 px-1 rounded font-normal">
+                            <span className="text-xs bg-slate-100 text-slate-900 border border-slate-200 px-1 rounded font-normal">
                               Utama
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+                        <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">
                           {acc.tipe === 'tunai'
                             ? 'Kas Tunai / Kasir'
                             : acc.tipe === 'bank'
@@ -674,14 +674,14 @@ export const CashBankSection: React.FC = () => {
 
                   {/* Card Balance */}
                   <div className="mb-4">
-                    <div className="text-[11px] text-slate-400 uppercase font-semibold">
+                    <div className="text-xs text-slate-400 uppercase font-semibold">
                       Saldo
                     </div>
                     <div className="text-2xl font-black font-mono text-white tracking-tight mt-0.5">
                       Rp {acc.saldo.toLocaleString('id-ID')}
                     </div>
                     {acc.keterangan && (
-                      <div className="text-[11px] text-slate-400 italic mt-0.5 truncate">
+                      <div className="text-xs text-slate-400 italic mt-0.5 truncate">
                         {acc.keterangan}
                       </div>
                     )}
@@ -736,7 +736,7 @@ export const CashBankSection: React.FC = () => {
 
         {/* Tabel saldo per akun: hanya laptop */}
         {accountViewMode !== 'cards' && (
-          <div className="hidden md:block bg-[#121620] p-4 rounded-2xl border border-slate-800/80 space-y-3">
+          <div className="hidden md:block surface-card p-4 rounded-2xl border border-slate-800/80 space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                 <CreditCard className="w-3.5 h-3.5 text-slate-900" />
@@ -749,7 +749,7 @@ export const CashBankSection: React.FC = () => {
 
             <div className="overflow-x-auto rounded-xl border border-slate-800">
               <table className="w-full text-left text-xs text-slate-700">
-                <thead className="bg-[#161c28] border-b border-slate-800 text-slate-500 uppercase text-[11px]">
+                <thead className="surface-card border-b border-slate-800 text-slate-500 uppercase text-xs">
                   <tr>
                     <th className="py-2.5 px-3">Akun</th>
                     <th className="py-2.5 px-3">Rekening</th>
@@ -772,10 +772,10 @@ export const CashBankSection: React.FC = () => {
                               <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                                 <span className="truncate">{acc.nama}</span>
                                 {acc.isDefault && (
-                                  <span className="text-[11px] bg-slate-100 text-slate-700 px-1.5 rounded-full font-normal">Utama</span>
+                                  <span className="text-xs bg-slate-100 text-slate-700 px-1.5 rounded-full font-normal">Utama</span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-slate-500 uppercase">{acc.tipe}</div>
+                              <div className="text-xs text-slate-500 uppercase">{acc.tipe}</div>
                             </div>
                           </div>
                         </td>
@@ -789,7 +789,7 @@ export const CashBankSection: React.FC = () => {
                             <span>{acc.nomorRekening || '-'}</span>
                             {isCopied ? <Check className="w-3 h-3 text-indigo-700" aria-hidden="true" /> : <Copy className="w-3 h-3 text-slate-500" aria-hidden="true" />}
                           </button>
-                          <div className="text-[11px] text-slate-500 truncate max-w-[180px]">a/n {acc.atasNama || '-'}</div>
+                          <div className="text-xs text-slate-500 truncate max-w-[180px]">a/n {acc.atasNama || '-'}</div>
                         </td>
                         <td className="py-2.5 px-3 text-right font-bold text-slate-900 text-sm tabular-nums whitespace-nowrap">
                           Rp {acc.saldo.toLocaleString('id-ID')}
@@ -834,7 +834,7 @@ export const CashBankSection: React.FC = () => {
       </div>
 
       {/* 4. Buku Kas & Riwayat Mutasi (Ledger) */}
-      <div className="bg-[#121620] p-5 rounded-2xl border border-slate-800/80 space-y-4">
+      <div className="surface-card p-5 rounded-2xl border border-slate-800/80 space-y-4">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div>
             <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
@@ -912,7 +912,7 @@ export const CashBankSection: React.FC = () => {
                       {sign} Rp {Math.round(m.jumlah).toLocaleString('id-ID')}
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                     <span>{m.tanggal} · {m.accountNama}</span>
                     <span className="font-mono">saldo Rp {Math.round(m.saldoSetelah).toLocaleString('id-ID')}</span>
                   </div>
@@ -925,7 +925,7 @@ export const CashBankSection: React.FC = () => {
         {/* Laptop: tabel */}
         <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-800/80">
           <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-[#161c28] border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+            <thead className="surface-card border-b border-slate-800 text-slate-400 uppercase text-xs">
               <tr>
                 <th className="py-2.5 px-3">Tanggal</th>
                 <th className="py-2.5 px-3">Akun</th>
@@ -951,15 +951,15 @@ export const CashBankSection: React.FC = () => {
                     <tr key={m.id} className="hover:bg-slate-850/50 transition-colors">
                       <td className="py-2.5 px-3 text-xs text-slate-700 tabular-nums whitespace-nowrap">
                         <div>{m.tanggal}</div>
-                        <div className="text-[11px] text-slate-500">{m.waktu || '–'}</div>
+                        <div className="text-xs text-slate-500">{m.waktu || '–'}</div>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <div className="font-semibold text-slate-900">{m.accountNama}</div>
-                        <div className="text-[11px] text-slate-500">oleh {m.dicatatOleh}</div>
+                        <div className="text-xs text-slate-500">oleh {m.dicatatOleh}</div>
                       </td>
                       <td className="py-2.5 px-3 min-w-[240px]">
                         <div className="font-medium text-slate-900">{m.deskripsi}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {m.kategori}
                           {m.targetAccountNama && <> → {m.targetAccountNama}</>}
                           {m.referensi && <> · {m.referensi}</>}
@@ -969,7 +969,7 @@ export const CashBankSection: React.FC = () => {
                         <div className={`font-bold tabular-nums ${isMasuk ? 'text-indigo-700' : isKeluar ? 'text-rose-700' : 'text-slate-900'}`}>
                           {isMasuk ? '+' : isKeluar ? '−' : ''} Rp {Math.round(m.jumlah).toLocaleString('id-ID')}
                         </div>
-                        <div className="inline-flex items-center gap-0.5 text-[11px] text-slate-500">
+                        <div className="inline-flex items-center gap-0.5 text-xs text-slate-500">
                           {isMasuk && <><ArrowDownRight className="w-3 h-3" aria-hidden="true" /> Masuk</>}
                           {isKeluar && <><ArrowUpRight className="w-3 h-3" aria-hidden="true" /> Keluar</>}
                           {isTransfer && <><ArrowRightLeft className="w-3 h-3" aria-hidden="true" /> Pindah saldo</>}
@@ -1001,7 +1001,7 @@ export const CashBankSection: React.FC = () => {
       {/* MODAL 1: Tambah / Edit Akun Kas & Bank */}
       {isAccountModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-[#121620] border border-slate-700 rounded-2xl p-6 space-y-4 shadow-2xl text-xs">
+          <div className="w-full max-w-md surface-card border border-slate-700 rounded-2xl p-6 space-y-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-slate-900" />
@@ -1046,7 +1046,7 @@ export const CashBankSection: React.FC = () => {
                             atasNama: preset.an || prev.atasNama,
                           }))
                         }
-                        className="px-2 py-1 bg-slate-900 hover:bg-slate-100 hover:text-slate-900 text-slate-300 border border-slate-700/80 hover:border-slate-200 rounded-lg text-[11px] font-medium transition-colors cursor-pointer"
+                        className="px-2 py-1 bg-slate-900 hover:bg-slate-100 hover:text-slate-900 text-slate-300 border border-slate-700/80 hover:border-slate-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                       >
                         + {preset.label}
                       </button>
@@ -1152,7 +1152,7 @@ export const CashBankSection: React.FC = () => {
                     placeholder="0"
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-sm"
                   />
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-400">
                     Saldo awal saat akun pertama kali dicatat ke pembukuan
                   </span>
                 </div>
@@ -1194,7 +1194,7 @@ export const CashBankSection: React.FC = () => {
       {/* MODAL 2: Catat Kas Masuk / Kas Keluar */}
       {isTransactionModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-[#121620] border border-slate-700 rounded-2xl p-6 space-y-4 shadow-2xl text-xs">
+          <div className="w-full max-w-md surface-card border border-slate-700 rounded-2xl p-6 space-y-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 {trxType === 'masuk' ? (
@@ -1349,7 +1349,7 @@ export const CashBankSection: React.FC = () => {
       {/* MODAL 3: Pindah Saldo / Transfer Antar Akun */}
       {isTransferModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-md bg-[#121620] border border-blue-500/40 rounded-2xl p-6 space-y-4 shadow-2xl text-xs">
+          <div className="w-full max-w-md surface-card border border-blue-500/40 rounded-2xl p-6 space-y-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <ArrowRightLeft className="w-4 h-4 text-slate-900" />

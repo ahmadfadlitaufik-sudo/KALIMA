@@ -94,7 +94,7 @@ export const GlobalSearch: React.FC = () => {
               <>
                 {results.orders.length > 0 && (
                   <section>
-                    <h3 className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Order</h3>
+                    <h3 className="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-slate-500">Order</h3>
                     {results.orders.map((order) => (
                       <button key={order.id} type="button" className={rowClassName} onClick={() => goTo('sales', order.noOrder)}>
                         <Receipt className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
@@ -113,7 +113,7 @@ export const GlobalSearch: React.FC = () => {
                 )}
                 {results.skus.length > 0 && (
                   <section>
-                    <h3 className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">SKU / Stok</h3>
+                    <h3 className="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-slate-500">SKU / Stok</h3>
                     {results.skus.map((sku) => (
                       <button key={sku.sku} type="button" className={rowClassName} onClick={() => goTo('inventory', sku.sku)}>
                         <Package className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
@@ -127,7 +127,7 @@ export const GlobalSearch: React.FC = () => {
                 )}
                 {results.customers.length > 0 && (
                   <section>
-                    <h3 className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Pelanggan</h3>
+                    <h3 className="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-slate-500">Pelanggan</h3>
                     {results.customers.map((customer) => (
                       <button key={customer.id} type="button" className={rowClassName} onClick={() => goTo('customers', customer.nama)}>
                         <User className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />

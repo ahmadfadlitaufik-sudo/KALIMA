@@ -44,7 +44,7 @@ const MainLayout: React.FC = () => {
   return (
     <div
       className={`min-h-screen ${
-        theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#0a0d14] text-slate-100'
+        theme === 'light' ? 'bg-slate-50 text-slate-900' : 'surface-canvas text-slate-100'
       } flex flex-col lg:flex-row antialiased font-sans selection:bg-amber-500 selection:text-black transition-colors duration-200`}
     >
       {/* Responsive Left Sidebar */}
@@ -56,8 +56,8 @@ const MainLayout: React.FC = () => {
 
         {/* Floating Order Success Toast / Notification */}
         {showOrderSuccessBanner && (
-          <div className="fixed bottom-5 right-5 z-40 bg-[#161c28] border border-amber-500/50 p-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+          <div className="fixed bottom-5 right-5 z-40 surface-card border border-amber-500/50 p-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
             <div className="text-xs pr-2">
               <div className="font-bold text-white">
                 Pesanan Berhasil Disimpan! #{showOrderSuccessBanner.noOrder}

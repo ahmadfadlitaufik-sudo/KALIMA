@@ -167,7 +167,7 @@ export const Sidebar: React.FC = () => {
               {expanded || mobileMenuOpen ? (
                 <div className="text-left animate-in fade-in space-y-1">
                   <img src="/brand/kalima-logo-dark.png" alt="Kalima" className="h-7 w-auto" />
-                  <span className="block text-[11px] text-slate-500 font-medium">Apparel ERP</span>
+                  <span className="block text-xs text-slate-500 font-medium">Apparel ERP</span>
                 </div>
               ) : (
                 <img src="/brand/kalima-icon-dark.png" alt="Kalima" className="w-9 h-auto transition-transform group-hover:scale-105" />
@@ -177,7 +177,7 @@ export const Sidebar: React.FC = () => {
             {/* Mobile close */}
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg lg:hidden"
+              className="p-2.5 -m-1 text-slate-500 hover:text-slate-900 rounded-lg lg:hidden"
               aria-label="Tutup menu"
             >
               <X className="w-5 h-5" />
@@ -193,7 +193,7 @@ export const Sidebar: React.FC = () => {
             .map((section) => (
               <div key={section.title} className="space-y-1">
                 {expanded || mobileMenuOpen ? (
-                  <h2 className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{section.title}</h2>
+                  <h2 className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">{section.title}</h2>
                 ) : (
                   <div className="mx-auto w-6 border-t border-slate-200" aria-hidden="true" />
                 )}
@@ -216,7 +216,7 @@ export const Sidebar: React.FC = () => {
                         <span className="relative shrink-0 flex items-center justify-center">
                           <Icon className="w-5 h-5" aria-hidden="true" />
                           {!showLabels && item.badge !== undefined && (
-                            <span className={`absolute -top-1.5 -right-2 text-[11px] font-bold px-1.5 rounded-full ring-2 ring-white tabular-nums ${item.badgeColor}`}>
+                            <span className={`absolute -top-1.5 -right-2 text-xs font-bold px-1.5 rounded-full ring-2 ring-white tabular-nums ${item.badgeColor}`}>
                               {item.badge}
                             </span>
                           )}
@@ -226,7 +226,7 @@ export const Sidebar: React.FC = () => {
                           <>
                             <span className="flex-1 text-left text-sm font-medium truncate">{item.label}</span>
                             {item.badge !== undefined && (
-                              <span className={`shrink-0 min-w-6 text-center text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums ${item.badgeColor}`}>
+                              <span className={`shrink-0 min-w-6 text-center text-xs font-bold px-1.5 py-0.5 rounded-full tabular-nums ${item.badgeColor}`}>
                                 {item.badge}
                               </span>
                             )}
@@ -238,7 +238,7 @@ export const Sidebar: React.FC = () => {
                       {!showLabels && (
                         <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 pointer-events-none hidden group-hover:flex flex-col bg-white border border-slate-200 text-xs px-3 py-1.5 rounded-xl shadow-xl whitespace-nowrap">
                           <span className="font-semibold text-slate-900">{item.label}</span>
-                          <span className="text-[11px] text-slate-500">{item.description}</span>
+                          <span className="text-xs text-slate-500">{item.description}</span>
                         </div>
                       )}
                     </div>
@@ -289,7 +289,7 @@ export const Sidebar: React.FC = () => {
                   <div className="text-xs font-bold text-slate-900 truncate">
                     {currentUser.name}
                   </div>
-                  <span className="text-[11px] uppercase font-semibold text-slate-400">
+                  <span className="text-xs uppercase font-semibold text-slate-400">
                     {currentUser.role}
                   </span>
                 </div>

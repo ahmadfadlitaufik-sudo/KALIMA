@@ -339,7 +339,7 @@ export const VendorPerformanceSummary: React.FC<VendorPerformanceSummaryProps> =
               <Package className="w-4 h-4" />
             </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-purple-700">
+          <div className="text-xl sm:text-2xl font-bold font-mono text-indigo-700">
             {globalKPIs.totalQty.toLocaleString('id-ID')}{' '}
             <span className="text-xs text-slate-500 font-sans font-normal">pcs</span>
           </div>
@@ -800,7 +800,7 @@ export const VendorPerformanceSummary: React.FC<VendorPerformanceSummaryProps> =
                     </td>
 
                     <td className="px-4 py-3.5">
-                      <span className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 font-medium">
+                      <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 font-medium">
                         {v.kategori}
                       </span>
                     </td>
@@ -840,7 +840,7 @@ export const VendorPerformanceSummary: React.FC<VendorPerformanceSummaryProps> =
                     </td>
 
                     <td className="px-4 py-3.5 text-center">
-                      <span className={`inline-block px-2.5 py-1 rounded-xl text-[11px] font-bold border ${badgeStyle}`}>
+                      <span className={`inline-block px-2.5 py-1 rounded-xl text-xs font-bold border ${badgeStyle}`}>
                         {statusText}
                       </span>
                     </td>

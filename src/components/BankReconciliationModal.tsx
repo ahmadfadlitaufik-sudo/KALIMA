@@ -315,9 +315,9 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-[#121620] border border-slate-800 rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
+      <div className="surface-card border border-slate-800 rounded-2xl w-full max-w-5xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
         {/* MODAL HEADER */}
-        <div className="p-4 sm:p-5 border-b border-slate-800/80 bg-[#0e1219] flex items-center justify-between shrink-0">
+        <div className="p-4 sm:p-5 border-b border-slate-800/80 surface-canvas flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
               <ClipboardCheck className="w-5 h-5 stroke-[2.5]" />
@@ -327,7 +327,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                 <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
                   Rekonsiliasi Bank & Buku Kas
                 </h2>
-                <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-slate-900 border border-blue-500/20">
+                <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-slate-900 border border-blue-500/20">
                   Audit & Komparasi
                 </span>
               </div>
@@ -423,7 +423,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
               )}
 
               {/* TOP BAR: ACCOUNT & DATE PERIOD CONTROLS */}
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-[#0e1219] p-4 rounded-2xl border border-slate-800/80">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 surface-canvas p-4 rounded-2xl border border-slate-800/80">
                 {/* Account Picker */}
                 <div className="md:col-span-4 space-y-1">
                   <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
@@ -478,7 +478,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                       <DollarSign className="w-3.5 h-3.5 text-slate-900" />
                       <span>Saldo Akhir Rekening Koran Bank</span>
                     </span>
-                    <span className="text-[11px] text-slate-400 font-normal">(e-Statement)</span>
+                    <span className="text-xs text-slate-400 font-normal">(e-Statement)</span>
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-2 text-xs font-bold text-slate-400 font-mono">Rp</span>
@@ -496,34 +496,34 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
               {/* RECONCILIATION SUMMARY COMPARISON CARD */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* 1. Saldo Sistem (Buku Kas) */}
-                <div className="bg-[#0e1219] p-4 rounded-2xl border border-slate-800">
+                <div className="surface-canvas p-4 rounded-2xl border border-slate-800">
                   <span className="text-xs font-semibold text-slate-400">Saldo Akhir Sistem (Buku)</span>
                   <div className="text-lg font-bold text-white font-mono mt-1">
                     Rp {systemClosingBalance.toLocaleString('id-ID')}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-xs text-slate-500 mt-1">
                     Saldo berjalan tercatat di aplikasi
                   </div>
                 </div>
 
                 {/* 2. Saldo Bank (Rekening Koran) */}
-                <div className="bg-[#0e1219] p-4 rounded-2xl border border-slate-800">
+                <div className="surface-canvas p-4 rounded-2xl border border-slate-800">
                   <span className="text-xs font-semibold text-slate-400">Saldo Rekening Koran Bank</span>
                   <div className="text-lg font-bold text-slate-900 font-mono mt-1">
                     Rp {bankStatementBalance.toLocaleString('id-ID')}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-1">
+                  <div className="text-xs text-slate-500 mt-1">
                     Mutasi fisik menurut bank
                   </div>
                 </div>
 
                 {/* 3. Mutasi Terekonsiliasi (Matched) */}
-                <div className="bg-[#0e1219] p-4 rounded-2xl border border-slate-800">
+                <div className="surface-canvas p-4 rounded-2xl border border-slate-800">
                   <span className="text-xs font-semibold text-slate-400">Total Klir Dicocokkan</span>
                   <div className="text-lg font-bold text-slate-900 font-mono mt-1">
                     {selectedMutationIds.size} / {accountMutations.length} Transaksi
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-1 font-mono flex items-center gap-1.5">
+                  <div className="text-xs text-slate-400 mt-1 font-mono flex items-center gap-1.5">
                     <span className="text-indigo-700">+{totalMasukCleared.toLocaleString('id-ID')}</span>
                     <span>·</span>
                     <span className="text-rose-700">-{totalKeluarCleared.toLocaleString('id-ID')}</span>
@@ -541,11 +541,11 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold">Selisih (Discrepancy)</span>
                     {isBalanced ? (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-indigo-700 border border-emerald-500/30">
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-indigo-700 border border-emerald-500/30">
                         KLOP / SEIMBANG
                       </span>
                     ) : (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-700 border border-rose-500/30">
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-700 border border-rose-500/30">
                         ADA SELISIH
                       </span>
                     )}
@@ -553,7 +553,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                   <div className="text-lg font-black font-mono mt-1">
                     Rp {Math.abs(selisih).toLocaleString('id-ID')}
                   </div>
-                  <div className="text-[11px] opacity-80 mt-1">
+                  <div className="text-xs opacity-80 mt-1">
                     {isBalanced
                       ? 'Buku kas & bank sinkron 100%'
                       : selisih > 0
@@ -564,7 +564,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
               </div>
 
               {/* QUICK ACTIONS TOOLBAR (Admin fee, Interest, Auto-Adjust, Smart Parser) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0e1219] p-3 rounded-2xl border border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 surface-canvas p-3 rounded-2xl border border-slate-800">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold text-slate-400 mr-1">Tindakan Cepat:</span>
                   <button
@@ -662,10 +662,10 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                 </div>
 
                 {/* Table */}
-                <div className="border border-slate-800 rounded-2xl overflow-hidden bg-[#0e1219]">
+                <div className="border border-slate-800 rounded-2xl overflow-hidden surface-canvas">
                   <div className="overflow-x-auto max-h-72">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-950 text-slate-400 uppercase text-[11px] sticky top-0 border-b border-slate-800 z-10">
+                      <thead className="bg-slate-950 text-slate-400 uppercase text-xs sticky top-0 border-b border-slate-800 z-10">
                         <tr>
                           <th className="py-2.5 px-3 text-center w-12">Klir</th>
                           <th className="py-2.5 px-3">Tanggal</th>
@@ -707,11 +707,11 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                                   />
                                 </td>
                                 <td className="py-2.5 px-3 font-mono text-slate-300">
-                                  {m.tanggal} {m.waktu && <span className="text-slate-500 text-[11px]">({m.waktu})</span>}
+                                  {m.tanggal} {m.waktu && <span className="text-slate-500 text-xs">({m.waktu})</span>}
                                 </td>
                                 <td className="py-2.5 px-3">
                                   <div className="font-semibold text-white">{m.deskripsi}</div>
-                                  <div className="text-[11px] text-slate-400">{m.kategori}</div>
+                                  <div className="text-xs text-slate-400">{m.kategori}</div>
                                 </td>
                                 <td className="py-2.5 px-3 text-slate-400 font-mono text-xs">
                                   {m.referensi || '-'}
@@ -724,11 +724,11 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                                 </td>
                                 <td className="py-2.5 px-3 text-center">
                                   {isChecked ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-indigo-700 border border-emerald-500/20">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-indigo-700 border border-emerald-500/20">
                                       <Check className="w-3 h-3" /> Klir
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">
                                       Belum Klir
                                     </span>
                                   )}
@@ -744,7 +744,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
               </div>
 
               {/* NOTES & FINAL SUBMIT BAR */}
-              <div className="bg-[#0e1219] p-4 rounded-2xl border border-slate-800 space-y-3">
+              <div className="surface-canvas p-4 rounded-2xl border border-slate-800 space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-300">
                     Catatan Rekonsiliasi (Berita Acara / Keterangan Auditor)
@@ -798,7 +798,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
               </div>
 
               {bankReconciliations.length === 0 ? (
-                <div className="text-center py-12 bg-[#0e1219] border border-slate-800 rounded-2xl p-6">
+                <div className="text-center py-12 surface-canvas border border-slate-800 rounded-2xl p-6">
                   <ClipboardCheck className="w-12 h-12 text-slate-600 mx-auto mb-3" />
                   <h4 className="text-sm font-bold text-white">Belum Ada Sesi Rekonsiliasi Tersimpan</h4>
                   <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
@@ -810,22 +810,22 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                   {bankReconciliations.map((session) => (
                     <div
                       key={session.id}
-                      className="bg-[#0e1219] p-4 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      className="surface-canvas p-4 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-white font-mono text-sm">
                             {session.noRekonsiliasi}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-slate-900 border border-blue-500/20">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/10 text-slate-900 border border-blue-500/20">
                             {session.accountNama}
                           </span>
                           {session.status === 'seimbang' ? (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-indigo-700 border border-emerald-500/20 flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-indigo-700 border border-emerald-500/20 flex items-center gap-1">
                               <Check className="w-3 h-3" /> KLOP / SEIMBANG
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-700 border border-rose-500/20">
+                            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500/10 text-rose-700 border border-rose-500/20">
                               SELISIH Rp {Math.abs(session.selisih).toLocaleString('id-ID')}
                             </span>
                           )}
@@ -852,7 +852,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
                           <div className="text-sm font-bold text-slate-900">
                             Rp {session.saldoRekeningKoranBank.toLocaleString('id-ID')}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {session.totalItemTerekonsiliasi} mutasi klir
                           </div>
                         </div>
@@ -893,7 +893,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
       {/* QUICK ACTION MODAL (ADMIN FEE / INTEREST / ADJUSTMENT) */}
       {isQuickActionModalOpen && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="bg-[#161b26] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+          <div className="surface-card border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 {quickActionType === 'admin_fee' && <span className="text-rose-700">+ Catat Biaya Admin Bank</span>}
@@ -975,7 +975,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
       {/* SMART PARSER MODAL */}
       {isSmartParserOpen && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="bg-[#161b26] border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+          <div className="surface-card border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-slate-900" />
@@ -1032,7 +1032,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
       {/* DETAIL BERITA ACARA MODAL */}
       {viewingHistorySession && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="bg-[#121620] border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="surface-card border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold text-white">
@@ -1051,7 +1051,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 bg-[#0e1219] p-3 rounded-xl border border-slate-800">
+              <div className="grid grid-cols-2 gap-2 surface-canvas p-3 rounded-xl border border-slate-800">
                 <div>
                   <span className="text-slate-400">Akun Rekening:</span>
                   <div className="font-bold text-white">{viewingHistorySession.accountNama}</div>

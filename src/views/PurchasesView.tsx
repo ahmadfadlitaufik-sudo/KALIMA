@@ -250,7 +250,7 @@ export const PurchasesView: React.FC = () => {
 
   const badge = (text: string, tone: 'neutral' | 'muted' | 'warn' | 'danger' = 'neutral') => (
     <span
-      className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap border ${
+      className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${
         tone === 'danger'
           ? 'bg-rose-50 text-rose-700 border-rose-200'
           : tone === 'warn'
@@ -425,24 +425,24 @@ export const PurchasesView: React.FC = () => {
         <div className={`${CARD} p-3`}>
           <div className="text-xs font-semibold text-slate-600">PO berjalan</div>
           <div className="text-xl font-bold text-slate-900 font-mono mt-1">{kpiStats.activePOCount}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Dipesan, dikirim, atau tiba sebagian</div>
+          <div className="text-xs text-slate-500 mt-0.5">Dipesan, dikirim, atau tiba sebagian</div>
         </div>
         <button type="button" onClick={() => setActiveTab('tracking')} className={`${CARD} p-3 text-left hover:border-slate-400 cursor-pointer`}>
           <div className="text-xs font-semibold text-slate-600">Dalam perjalanan</div>
           <div className="text-xl font-bold text-slate-900 font-mono mt-1">{kpiStats.inTransitQty.toLocaleString('id-ID')} pcs</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">{kpiStats.inTransitCount} kiriman</div>
+          <div className="text-xs text-slate-500 mt-0.5">{kpiStats.inTransitCount} kiriman</div>
         </button>
         <div className={`${CARD} p-3`}>
           <div className="text-xs font-semibold text-slate-600">Belanja PO {monthName}</div>
           <div className="text-xl font-bold text-slate-900 font-mono mt-1">Rp {kpiStats.currentMonthSpend.toLocaleString('id-ID')}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Menurut tanggal PO</div>
+          <div className="text-xs text-slate-500 mt-0.5">Menurut tanggal PO</div>
         </div>
         <div className={`${CARD} p-3`}>
           <div className="text-xs font-semibold text-slate-600">Utang ke vendor</div>
           <div className={`text-xl font-bold font-mono mt-1 ${kpiStats.totalUnpaidDebt > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
             Rp {kpiStats.totalUnpaidDebt.toLocaleString('id-ID')}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Sisa tagihan PO yang belum lunas</div>
+          <div className="text-xs text-slate-500 mt-0.5">Sisa tagihan PO yang belum lunas</div>
         </div>
       </div>
 
@@ -543,7 +543,7 @@ export const PurchasesView: React.FC = () => {
               <>
                 <div className="hidden lg:block">
                   <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] tracking-wider border-b border-slate-200">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="px-4 py-3">PO</th>
                         <th className="px-3 py-3">Vendor</th>
@@ -559,28 +559,28 @@ export const PurchasesView: React.FC = () => {
                         <tr key={po.id} className="hover:bg-slate-50 align-top">
                           <td className="px-4 py-3">
                             <div className="font-mono font-semibold text-slate-900 whitespace-nowrap">{po.noPO}</div>
-                            <div className="text-[11px] text-slate-500 font-mono">{po.tanggalPO}</div>
+                            <div className="text-xs text-slate-500 font-mono">{po.tanggalPO}</div>
                             <div className="mt-1">{getStatusBadge(po.statusPO)}</div>
                           </td>
                           <td className="px-3 py-3">
                             <div className="font-semibold text-slate-900">{po.vendorNama}</div>
-                            <div className="text-[11px] text-slate-500">{po.vendorKota}</div>
+                            <div className="text-xs text-slate-500">{po.vendorKota}</div>
                           </td>
                           <td className="px-3 py-3">
                             <div className="text-slate-900 whitespace-nowrap">
                               {po.totalQtyDiterima || 0} / {po.totalQtyPesan} pcs diterima
                             </div>
-                            <div className="text-[11px] text-slate-500 line-clamp-1 max-w-[200px]">{po.items.length} SKU</div>
+                            <div className="text-xs text-slate-500 line-clamp-1 max-w-[200px]">{po.items.length} SKU</div>
                           </td>
                           <td className="px-3 py-3 text-right font-mono whitespace-nowrap">
                             <div className="font-semibold text-slate-900">Rp {po.totalTagihan.toLocaleString('id-ID')}</div>
-                            {po.biayaEkspedisi > 0 && <div className="text-[11px] text-slate-500">ongkir Rp {po.biayaEkspedisi.toLocaleString('id-ID')}</div>}
+                            {po.biayaEkspedisi > 0 && <div className="text-xs text-slate-500">ongkir Rp {po.biayaEkspedisi.toLocaleString('id-ID')}</div>}
                           </td>
                           <td className="px-3 py-3">
                             {shippingSelect(po)}
                             <div className="mt-1.5">{receiveButton(po)}</div>
                             {(po.ekspedisi || po.noResi) && (
-                              <div className="text-[11px] text-slate-500 mt-1 max-w-[160px] truncate">
+                              <div className="text-xs text-slate-500 mt-1 max-w-[160px] truncate">
                                 {po.ekspedisi} {po.noResi ? `· ${po.noResi}` : ''}
                               </div>
                             )}
@@ -675,7 +675,7 @@ export const PurchasesView: React.FC = () => {
               <>
                 <div className="hidden md:block">
                   <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] tracking-wider border-b border-slate-200">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="py-3 pl-4 pr-2 w-8" />
                         <th className="py-3 px-3">Produk</th>
@@ -700,7 +700,7 @@ export const PurchasesView: React.FC = () => {
                           </td>
                           <td className="py-2.5 px-3">
                             <div className="font-semibold text-slate-900">{row.name}</div>
-                            <div className="font-mono text-[11px] text-slate-500 whitespace-nowrap">{row.sku}</div>
+                            <div className="font-mono text-xs text-slate-500 whitespace-nowrap">{row.sku}</div>
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono">{row.stock}</td>
                           <td className="py-2.5 px-3 text-right font-mono text-slate-500">{row.onOrder}</td>
@@ -733,7 +733,7 @@ export const PurchasesView: React.FC = () => {
                       />
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="font-semibold text-slate-900">{row.name}</div>
-                        <div className="font-mono text-[11px] text-slate-500">{row.sku}</div>
+                        <div className="font-mono text-xs text-slate-500">{row.sku}</div>
                         <div className="text-slate-600">
                           Stok {row.stock} · dipesan {row.onOrder} · {row.perDay.toFixed(1)}/hari ·{' '}
                           <span className={row.daysLeft <= 7 ? 'text-rose-700 font-semibold' : ''}>sisa {row.daysLeft} hari</span>
@@ -786,7 +786,7 @@ export const PurchasesView: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-slate-900 text-sm">{po.noPO}</span>
-                          <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-[11px] font-bold rounded border border-blue-200">
+                          <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-bold rounded border border-blue-200">
                             IN-TRANSIT
                           </span>
                         </div>
@@ -922,7 +922,7 @@ export const PurchasesView: React.FC = () => {
                     }}
                     className="w-full py-2.5 segmented-pill-active font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs hover:shadow-sm"
                   >
-                    <ArrowDownLeft className="w-4 h-4 text-emerald-400" />
+                    <ArrowDownLeft className="w-4 h-4 text-emerald-600" />
                     <span>Buka Checklist Penerimaan Gudang</span>
                   </button>
                 </div>
@@ -953,7 +953,7 @@ export const PurchasesView: React.FC = () => {
               }}
               className="px-3.5 py-2 segmented-pill-active font-semibold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-amber-400" />
+              <Plus className="w-3.5 h-3.5 text-amber-600" />
               <span>Tambah Vendor Baru</span>
             </button>
           </div>
@@ -966,7 +966,7 @@ export const PurchasesView: React.FC = () => {
               >
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80">
+                    <span className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80">
                       {ven.kategori}
                     </span>
                     <h4 className="text-base font-bold text-slate-900 mt-1.5">{ven.nama}</h4>
@@ -1397,7 +1397,7 @@ const CreatePOModal: React.FC<CreatePOModalProps> = ({
             <h3 className="font-bold text-slate-900 text-base">Buat PO</h3>
             <p className="text-xs text-slate-500">Pesanan pengadaan ke vendor. Utang tercatat otomatis bila belum dibayar.</p>
           </div>
-          <button type="button" aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-500 hover:text-slate-800 p-1.5 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0">
+          <button type="button" aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-500 hover:text-slate-800 p-2.5 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -1428,7 +1428,7 @@ const CreatePOModal: React.FC<CreatePOModalProps> = ({
             <div>
               <label className={LABEL}>Jatuh tempo bayar</label>
               <input type="date" value={jatuhTempoBayar} onChange={(e) => setJatuhTempoBayar(e.target.value)} className={`${FIELD} font-mono`} />
-              <span className="block text-[11px] text-slate-500 mt-1">Boleh dikosongkan.</span>
+              <span className="block text-xs text-slate-500 mt-1">Boleh dikosongkan.</span>
             </div>
           </div>
 
@@ -1678,7 +1678,7 @@ const ShipPOModal: React.FC<ShipPOModalProps> = ({ isOpen, onClose, po, onSave }
               <p className="text-xs text-slate-500">{po.noPO} · Vendor: {po.vendorNama}</p>
             </div>
           </div>
-          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 p-2.5 rounded-xl hover:bg-slate-100 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -1737,7 +1737,7 @@ const ShipPOModal: React.FC<ShipPOModalProps> = ({ isOpen, onClose, po, onSave }
               placeholder="Contoh: 4 karung koli besar tersegel lakban Kalima..."
               value={catatanPengiriman}
               onChange={(e) => setCatatanPengiriman(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-slate-900 focus:bg-white"
             />
           </div>
 
@@ -1753,7 +1753,7 @@ const ShipPOModal: React.FC<ShipPOModalProps> = ({ isOpen, onClose, po, onSave }
               type="submit"
               className="px-4 py-2 segmented-pill-active font-semibold rounded-xl flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
             >
-              <Truck className="w-3.5 h-3.5 text-blue-400" />
+              <Truck className="w-3.5 h-3.5 text-blue-600" />
               <span>Simpan & Set Status IN-TRANSIT</span>
             </button>
           </div>
@@ -1870,7 +1870,7 @@ const ReceivePOModal: React.FC<ReceivePOModalProps> = ({
               </p>
             </div>
           </div>
-          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 p-2.5 rounded-xl hover:bg-slate-100 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -1992,7 +1992,7 @@ const ReceivePOModal: React.FC<ReceivePOModalProps> = ({
               placeholder="Contoh: Surat Jalan Pabrik #SJ-99881, segel utuh, lolos QC tanpa reject..."
               value={catatanPenerimaan}
               onChange={(e) => setCatatanPenerimaan(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 placeholder-slate-500 focus:outline-none focus:border-slate-900 focus:bg-white"
             />
           </div>
 
@@ -2099,7 +2099,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-slate-900 text-base">Pembayaran / Pelunasan Utang Vendor</h3>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">
                   {po.noPO}
                 </span>
               </div>
@@ -2111,7 +2111,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
           </div>
           <button aria-label="Tutup" data-modal-close
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+            className="text-slate-400 hover:text-slate-700 p-2.5 rounded-xl hover:bg-slate-100 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -2124,7 +2124,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
             <div className="font-mono font-bold text-slate-900 text-xs sm:text-sm">
               Rp {po.totalTagihan.toLocaleString('id-ID')}
             </div>
-            <span className="text-[11px] text-slate-400 block mt-0.5">{po.totalQtyPesan} pcs kaos</span>
+            <span className="text-xs text-slate-400 block mt-0.5">{po.totalQtyPesan} pcs kaos</span>
           </div>
 
           <div className="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200/80">
@@ -2132,7 +2132,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
             <div className="font-mono font-bold text-emerald-800 text-xs sm:text-sm">
               Rp {po.jumlahTerbayar.toLocaleString('id-ID')}
             </div>
-            <span className="text-[11px] text-emerald-600 block mt-0.5">
+            <span className="text-xs text-emerald-600 block mt-0.5">
               {po.totalTagihan > 0 ? Math.round((po.jumlahTerbayar / po.totalTagihan) * 100) : 0}% terbayar
             </span>
           </div>
@@ -2142,7 +2142,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
             <div className="font-mono font-bold text-rose-800 text-xs sm:text-sm">
               Rp {po.sisaHutang.toLocaleString('id-ID')}
             </div>
-            <span className="text-[11px] text-rose-600 block mt-0.5 font-semibold">Kewajiban berjalan</span>
+            <span className="text-xs text-rose-600 block mt-0.5 font-semibold">Kewajiban berjalan</span>
           </div>
         </div>
 
@@ -2257,7 +2257,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
                 ))}
               </select>
               {isBalanceLow && (
-                <p className="text-[11px] text-amber-700 mt-1 flex items-center gap-1 font-medium">
+                <p className="text-xs text-amber-700 mt-1 flex items-center gap-1 font-medium">
                   <AlertCircle className="w-3 h-3 shrink-0" />
                   <span>Saldo akun tidak mencukupi (Rp {selectedAccount?.saldo.toLocaleString('id-ID')})</span>
                 </p>
@@ -2287,7 +2287,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
               placeholder="Contoh: Transfer M-Banking BCA No. Ref 9028123 / Bukti transfer terlampir"
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 focus:border-slate-900 focus:bg-white rounded-xl px-3 py-2 text-slate-900 text-xs placeholder-slate-400"
+              className="w-full bg-slate-50 border border-slate-200 focus:border-slate-900 focus:bg-white rounded-xl px-3 py-2 text-slate-900 text-xs placeholder-slate-500"
             />
           </div>
 
@@ -2302,7 +2302,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
                   Simulasi Penjurnalan Akuntansi Otomatis:
                 </span>
               </div>
-              <span className="text-[11px] bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-mono font-bold flex items-center gap-1">
+              <span className="text-xs bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-mono font-bold flex items-center gap-1">
                 <Check className="w-2.5 h-2.5" /> 100% Balans
               </span>
             </div>
@@ -2311,12 +2311,12 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
               {/* Debit Line */}
               <div className="flex items-center justify-between text-emerald-700 pb-1.5 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-[11px] px-1.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded font-sans uppercase">
+                  <span className="font-bold text-xs px-1.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded font-sans uppercase">
                     DEBET
                   </span>
                   <div>
                     <span className="font-semibold text-slate-900">2-10100 Utang Dagang</span>
-                    <span className="text-slate-500 text-[11px] block font-sans">
+                    <span className="text-slate-500 text-xs block font-sans">
                       Vendor {po.vendorNama} (Kewajiban Pasiva ↓)
                     </span>
                   </div>
@@ -2331,14 +2331,14 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
               {/* Credit Line (Indented) */}
               <div className="flex items-center justify-between text-rose-700 pt-1.5 pl-4">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-[11px] px-1.5 py-0.5 bg-rose-50 text-rose-800 border border-rose-200 rounded font-sans uppercase">
+                  <span className="font-bold text-xs px-1.5 py-0.5 bg-rose-50 text-rose-800 border border-rose-200 rounded font-sans uppercase">
                     KREDIT
                   </span>
                   <div>
                     <span className="font-semibold text-slate-900">
                       1-10100 {selectedAccount?.nama || 'Kas/Bank'}
                     </span>
-                    <span className="text-slate-500 text-[11px] block font-sans">
+                    <span className="text-slate-500 text-xs block font-sans">
                       Kas Keluar (Aktiva Lancar ↓)
                     </span>
                   </div>
@@ -2414,7 +2414,7 @@ const PODocumentModal: React.FC<PODocumentModalProps> = ({ isOpen, onClose, po }
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak / Simpan PDF</span>
             </button>
-            <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-xl transition-colors cursor-pointer">
+            <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-2.5 rounded-xl transition-colors cursor-pointer">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -2451,7 +2451,7 @@ const PODocumentModal: React.FC<PODocumentModalProps> = ({ isOpen, onClose, po }
           {/* Supplier Info & Delivery Destination */}
           <div className="grid grid-cols-2 gap-6 my-6 text-xs">
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-[11px] uppercase font-bold text-slate-400 block mb-1">
+              <span className="text-xs uppercase font-bold text-slate-400 block mb-1">
                 Kepada Vendor / Pabrik Supplier:
               </span>
               <div className="font-bold text-slate-900 text-sm">{po.vendorNama}</div>
@@ -2460,7 +2460,7 @@ const PODocumentModal: React.FC<PODocumentModalProps> = ({ isOpen, onClose, po }
             </div>
 
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-[11px] uppercase font-bold text-slate-400 block mb-1">
+              <span className="text-xs uppercase font-bold text-slate-400 block mb-1">
                 Alamat Tujuan Pengiriman (Gudang):
               </span>
               <div className="font-bold text-slate-900 text-sm">{po.gudangTujuan || 'Gudang Utama'}</div>
@@ -2495,7 +2495,7 @@ const PODocumentModal: React.FC<PODocumentModalProps> = ({ isOpen, onClose, po }
                     <td className="px-3 py-2 font-mono font-bold text-slate-900">{it.sku}</td>
                     <td className="px-3 py-2">
                       <div className="font-medium text-slate-900">{it.namaProduk}</div>
-                      {it.catatan && <div className="text-[11px] text-slate-500">{it.catatan}</div>}
+                      {it.catatan && <div className="text-xs text-slate-500">{it.catatan}</div>}
                     </td>
                     <td className="px-3 py-2 text-center font-bold text-slate-800">{it.size}</td>
                     <td className="px-3 py-2 text-center text-slate-700">{it.colorName}</td>
@@ -2634,7 +2634,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
               <p className="text-xs text-slate-500">Pabrik rajut, garmen konveksi CMT, atau sablon rekanan.</p>
             </div>
           </div>
-          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-xl transition-colors cursor-pointer">
+          <button aria-label="Tutup" data-modal-close onClick={onClose} className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-2.5 rounded-xl transition-colors cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -2647,7 +2647,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
               placeholder="Contoh: PT Sinar Tekstil Prima"
               value={nama}
               onChange={(e) => setNama(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 font-medium placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 font-medium placeholder:text-slate-500 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
               required
             />
           </div>
@@ -2675,7 +2675,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
                 placeholder="Contoh: Hendra Gunawan"
                 value={kontakPerson}
                 onChange={(e) => setKontakPerson(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
               />
             </div>
           </div>
@@ -2688,7 +2688,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
                 placeholder="Contoh: 081234567890"
                 value={noHp}
                 onChange={(e) => setNoHp(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-500 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
                 required
               />
             </div>
@@ -2700,7 +2700,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
                 placeholder="Contoh: Bandung, Solo, Jakarta"
                 value={kota}
                 onChange={(e) => setKota(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+                className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
                 required
               />
             </div>
@@ -2713,7 +2713,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
               placeholder="Contoh: Kawasan Industri Cimahi Selatan No. 88"
               value={alamat}
               onChange={(e) => setAlamat(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
             />
           </div>
 
@@ -2724,7 +2724,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
               placeholder="Contoh: BCA 7770123456 a.n PT Sinar Tekstil Prima"
               value={rekeningBank}
               onChange={(e) => setRekeningBank(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-slate-900 font-mono placeholder:text-slate-500 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
             />
           </div>
 
@@ -2735,7 +2735,7 @@ const VendorFormModal: React.FC<VendorFormModalProps> = ({
               placeholder="Spesialisasi bahan, kualitas gramasi, atau ketentuan pembayaran..."
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
             />
           </div>
 
@@ -2828,7 +2828,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
 
           <button aria-label="Tutup" data-modal-close
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1.5 rounded-xl transition-colors cursor-pointer"
+            className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-2.5 rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -2917,7 +2917,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                   <Building2 className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="text-[11px] text-slate-500 uppercase tracking-wider block font-semibold">
+                  <span className="text-xs text-slate-500 uppercase tracking-wider block font-semibold">
                     Asal Pengiriman (Pabrik / Vendor)
                   </span>
                   <div className="font-bold text-slate-900 text-xs mt-0.5">{po.vendorNama}</div>
@@ -2931,7 +2931,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
               {/* Route Indicator & Cargo Status */}
               <div className="flex-1 px-2 py-1 flex flex-col items-center">
                 <div className="flex items-center justify-center gap-1.5 text-xs font-mono font-semibold text-blue-700 mb-1.5">
-                  <Truck className={`w-3.5 h-3.5 text-blue-600 ${currentStep === 2 ? 'animate-bounce' : ''}`} />
+                  <Truck className={`w-3.5 h-3.5 text-blue-600 ${currentStep === 2 ? 'text-blue-700' : ''}`} />
                   <span>{po.ekspedisi || 'Kargo Rekanan'}</span>
                   {po.noResi && <span className="text-slate-500">· {po.noResi}</span>}
                 </div>
@@ -2948,7 +2948,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                     }`}
                   />
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1 font-mono">
+                <div className="text-xs text-slate-500 mt-1 font-mono">
                   {currentStep === 3
                     ? '100% Selesai Diterima'
                     : currentStep === 2
@@ -2960,7 +2960,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
               {/* Destination Gudang */}
               <div className="flex items-center gap-3 sm:text-right">
                 <div className="sm:order-1">
-                  <span className="text-[11px] text-slate-500 uppercase tracking-wider block font-semibold">
+                  <span className="text-xs text-slate-500 uppercase tracking-wider block font-semibold">
                     Tujuan Pengiriman (Gudang)
                   </span>
                   <div className="font-bold text-slate-900 text-xs mt-0.5">{po.gudangTujuan || 'Gudang Utama Kalima'}</div>
@@ -2987,7 +2987,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
               {/* STEP 1: PO DITERBITKAN / PROSES PABRIK */}
               <div className="relative">
                 <span
-                  className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold border ${
+                  className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold border ${
                     currentStep >= 1
                       ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-xs'
                       : 'bg-slate-200 text-slate-500 border-slate-300'
@@ -3000,7 +3000,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 text-xs">1. Pesanan Diterbitkan & Diproses Pabrik</span>
-                      <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
                         {po.statusPO === 'draft' ? 'Draf' : 'Terkonfirmasi'}
                       </span>
                     </div>
@@ -3026,7 +3026,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
               {/* STEP 2: PENGIRIMAN EKSPEDISI / KARGO (IN-TRANSIT) */}
               <div className="relative">
                 <span
-                  className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold border ${
+                  className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold border ${
                     currentStep >= 2
                       ? 'bg-blue-500 text-white border-blue-400 shadow-xs'
                       : 'bg-slate-200 text-slate-500 border-slate-300'
@@ -3046,7 +3046,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 text-xs">2. Pengiriman Ekspedisi & Kargo Logistik</span>
                       {currentStep === 2 && (
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
                           IN-TRANSIT
                         </span>
                       )}
@@ -3062,7 +3062,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                   {/* Shipment Info Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <span className="text-[11px] text-slate-500 block">Jasa Ekspedisi</span>
+                      <span className="text-xs text-slate-500 block">Jasa Ekspedisi</span>
                       <div className="font-semibold text-slate-900 mt-0.5 flex items-center gap-1.5">
                         <Truck className="w-3.5 h-3.5 text-blue-600" />
                         <span>{po.ekspedisi || 'Menunggu Penyerahan'}</span>
@@ -3070,7 +3070,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                     </div>
 
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <span className="text-[11px] text-slate-500 block">Nomor Resi / AWB</span>
+                      <span className="text-xs text-slate-500 block">Nomor Resi / AWB</span>
                       <div className="font-mono font-bold text-amber-700 mt-0.5 flex items-center justify-between">
                         <span>{po.noResi || 'Belum Ada Resi'}</span>
                         {po.noResi && (
@@ -3091,7 +3091,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                     </div>
 
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <span className="text-[11px] text-slate-500 block">Estimasi Tiba di Gudang</span>
+                      <span className="text-xs text-slate-500 block">Estimasi Tiba di Gudang</span>
                       <div className="font-medium text-emerald-700 mt-0.5">
                         {po.estimasiTiba || (po.statusPO === 'dikirim' ? '1-3 Hari Kerja' : '-')}
                       </div>
@@ -3121,7 +3121,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
               {/* STEP 3: PENERIMAAN BARANG & QC GUDANG */}
               <div className="relative">
                 <span
-                  className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold border ${
+                  className={`absolute -left-6 top-0 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold border ${
                     currentStep === 3
                       ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
                       : 'bg-slate-200 text-slate-500 border-slate-300'
@@ -3141,15 +3141,15 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 text-xs">3. Penerimaan & Quality Control Gudang</span>
                       {currentStep === 3 ? (
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                           SELESAI DITERIMA
                         </span>
                       ) : po.statusPO === 'diterima_sebagian' ? (
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
                           TIBA SEBAGIAN ({receivedPct}%)
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-500">Menunggu Paket Tiba</span>
+                        <span className="text-xs text-slate-500">Menunggu Paket Tiba</span>
                       )}
                     </div>
 
@@ -3164,7 +3164,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                   {/* Receipt Stats */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <span className="text-[11px] text-slate-500 block">Progres Fisik Masuk</span>
+                      <span className="text-xs text-slate-500 block">Progres Fisik Masuk</span>
                       <div className="font-mono font-bold text-slate-900 mt-0.5">
                         <span className={po.totalQtyDiterima > 0 ? 'text-emerald-600' : 'text-slate-500'}>
                           {po.totalQtyDiterima || 0}
@@ -3175,7 +3175,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
                     </div>
 
                     <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <span className="text-[11px] text-slate-500 block">Penerima & Kondisi QC</span>
+                      <span className="text-xs text-slate-500 block">Penerima & Kondisi QC</span>
                       <div className="font-medium text-slate-800 mt-0.5">
                         {po.penerimaGudang ? `${po.penerimaGudang} · ${po.kondisiPenerimaan || 'Lolos QC'}` : 'Menunggu QC Inbound'}
                       </div>
@@ -3220,7 +3220,7 @@ const TrackingDetailModal: React.FC<TrackingDetailModalProps> = ({
 
             <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
               <table className="w-full text-left text-xs text-slate-600">
-                <thead className="bg-slate-50 text-[11px] uppercase font-semibold text-slate-600 border-b border-slate-200/80">
+                <thead className="bg-slate-50 text-xs uppercase font-semibold text-slate-600 border-b border-slate-200/80">
                   <tr>
                     <th className="px-3.5 py-2.5">SKU & Artikel Kaos</th>
                     <th className="px-3.5 py-2.5 text-center">Ukuran</th>

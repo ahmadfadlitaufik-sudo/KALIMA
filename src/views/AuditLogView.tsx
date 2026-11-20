@@ -44,7 +44,7 @@ export const AuditLogView: React.FC = () => {
 
   const INPUT = 'w-full bg-white border border-slate-300 px-3 py-2.5 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-slate-500';
   const roleBadge = (role: string) => (
-    <span className="text-[11px] px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-bold text-slate-600">{role === 'owner' ? 'Owner' : 'Staf'}</span>
+    <span className="text-xs px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-bold text-slate-600">{role === 'owner' ? 'Owner' : 'Staf'}</span>
   );
 
   return (
@@ -128,7 +128,7 @@ export const AuditLogView: React.FC = () => {
             />
           </label>
         </div>
-        <p className="text-[11px] text-slate-500">Tanggal boleh dikosongkan untuk melihat semuanya.</p>
+        <p className="text-xs text-slate-500">Tanggal boleh dikosongkan untuk melihat semuanya.</p>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -145,7 +145,7 @@ export const AuditLogView: React.FC = () => {
           <>
             <div className="hidden md:block">
               <table className="w-full text-left text-xs text-slate-700">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px] tracking-wider">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-xs tracking-wider">
                   <tr>
                     <th className="py-3 px-4">Waktu</th>
                     <th className="py-3 px-3">Pengguna</th>
@@ -178,7 +178,7 @@ export const AuditLogView: React.FC = () => {
                 <div key={log.id} className="p-4 text-xs space-y-1">
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-semibold text-slate-900">{log.action}</span>
-                    <span className="font-mono text-[11px] text-slate-500 whitespace-nowrap">{formatAuditTime(log.timestamp)}</span>
+                    <span className="font-mono text-xs text-slate-500 whitespace-nowrap">{formatAuditTime(log.timestamp)}</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-slate-500">
                     <span>{log.userName}</span>

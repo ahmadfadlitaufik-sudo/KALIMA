@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center p-4">
           <div className="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center shadow-2xl backdrop-blur-sm">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600">
               <AlertTriangle className="w-7 h-7" />
             </div>
             <h2 className="text-xl font-bold text-white mb-2">Terjadi Kendala Memuat Aplikasi</h2>
@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
               Sistem mendeteksi kendala pada sesi peramban. Anda dapat memuat ulang halaman atau mengatur ulang data lokal untuk kembali ke keadaan normal.
             </p>
             {this.state.error && (
-              <div className="p-3 mb-6 bg-slate-950/60 rounded-xl text-left border border-slate-700/50 text-xs font-mono text-rose-300 overflow-x-auto max-h-32">
+              <div className="p-3 mb-6 bg-slate-950/60 rounded-xl text-left border border-slate-700/50 text-xs font-mono text-rose-700 overflow-x-auto max-h-32">
                 {this.state.error.message}
               </div>
             )}

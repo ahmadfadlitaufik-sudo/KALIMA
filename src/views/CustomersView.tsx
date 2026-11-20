@@ -90,7 +90,7 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
   <label className="block">
     <span className="block text-slate-600 font-semibold mb-1">{label}</span>
     {children}
-    {hint && <span className="text-[11px] text-slate-500 mt-1 block">{hint}</span>}
+    {hint && <span className="text-xs text-slate-500 mt-1 block">{hint}</span>}
   </label>
 );
 
@@ -116,7 +116,7 @@ const Modal: React.FC<{
             {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
           </div>
         </div>
-        <button type="button" aria-label="Tutup" data-modal-close onClick={onClose} className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+        <button type="button" aria-label="Tutup" data-modal-close onClick={onClose} className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
@@ -631,7 +631,7 @@ export const CustomersView: React.FC = () => {
     <>
       <button type="button" aria-label="Tutup menu segmen" className="fixed inset-0 z-30 cursor-default" onClick={() => setActiveTagDropdownId(null)} />
       <div className="absolute left-0 top-full mt-1.5 w-56 bg-white border border-slate-200 rounded-2xl p-1.5 z-40 shadow-2xl space-y-0.5" role="menu">
-        <div className="text-[11px] font-bold text-slate-500 px-2 py-1 uppercase tracking-wider">Ubah segmen</div>
+        <div className="text-xs font-bold text-slate-500 px-2 py-1 uppercase tracking-wider">Ubah segmen</div>
         {SEGMENTS.map((segment) => {
           const Icon = SEGMENT_INFO[segment].icon;
           return (
@@ -645,7 +645,7 @@ export const CustomersView: React.FC = () => {
               <Icon className="w-3.5 h-3.5 mt-0.5 text-slate-500 shrink-0" />
               <span>
                 <span className="font-semibold block">{SEGMENT_INFO[segment].label}</span>
-                <span className="text-[11px] text-slate-500">{SEGMENT_INFO[segment].hint}</span>
+                <span className="text-xs text-slate-500">{SEGMENT_INFO[segment].hint}</span>
               </span>
             </button>
           );
@@ -813,7 +813,7 @@ export const CustomersView: React.FC = () => {
                 {tab === 'ALL' ? 'Semua' : SEGMENT_INFO[tab].label}
               </span>
               <span className="block text-xl font-bold text-slate-900 font-mono mt-1">{categoryCounts[tab].count}</span>
-              <span className="block text-[11px] text-slate-500 truncate">Belanja {formatCompactRupiah(categoryCounts[tab].totalSpent)}</span>
+              <span className="block text-xs text-slate-500 truncate">Belanja {formatCompactRupiah(categoryCounts[tab].totalSpent)}</span>
             </button>
           );
         })}
@@ -900,7 +900,7 @@ export const CustomersView: React.FC = () => {
             {/* Desktop: tabel */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-700">
-                <thead className="bg-slate-50 text-slate-500 uppercase text-[11px] tracking-wider border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-xs tracking-wider border-b border-slate-200">
                   <tr>
                     <th className="w-10 px-3 py-3 text-center">
                       <button
@@ -939,13 +939,13 @@ export const CustomersView: React.FC = () => {
                         </td>
                         <td className="px-3 py-3 min-w-[220px]">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-[11px] shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0">
                               {getInitials(cust.nama)}
                             </div>
                             <div className="min-w-0">
                               <div className="font-semibold text-slate-900 text-sm truncate">{cust.nama}</div>
                               {contactLine(cust)}
-                              {cust.catatan && <div className="text-[11px] text-slate-500 italic mt-0.5 truncate max-w-xs">{cust.catatan}</div>}
+                              {cust.catatan && <div className="text-xs text-slate-500 italic mt-0.5 truncate max-w-xs">{cust.catatan}</div>}
                             </div>
                           </div>
                         </td>
@@ -957,19 +957,19 @@ export const CustomersView: React.FC = () => {
                             />
                             {activeTagDropdownId === cust.id && segmentMenu(cust)}
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-1">
+                          <div className="text-xs text-slate-500 mt-1">
                             {frequencyText(stats)}
                             {stats.isManualTagged && cust.kategoriManual && ' · manual'}
                           </div>
                         </td>
                         <td className="px-3 py-3 text-right font-mono whitespace-nowrap">
                           <div className="font-semibold text-slate-900">{stats.totalOrders}x</div>
-                          <div className="text-[11px] text-slate-500">{stats.totalPcs} pcs</div>
+                          <div className="text-xs text-slate-500">{stats.totalPcs} pcs</div>
                         </td>
                         <td className="px-3 py-3 text-right font-mono whitespace-nowrap">
                           <div className="font-semibold text-slate-900">{formatRupiah(stats.totalSpent)}</div>
                           {stats.totalOrders > 0 && (
-                            <div className="text-[11px] text-slate-500" title="Rata-rata belanja per order">
+                            <div className="text-xs text-slate-500" title="Rata-rata belanja per order">
                               {formatRupiah(stats.totalSpent / stats.totalOrders)}/order
                             </div>
                           )}
@@ -978,7 +978,7 @@ export const CustomersView: React.FC = () => {
                           {stats.lastOrderDate ? (
                             <>
                               <div className="font-mono text-slate-900">{stats.lastOrderDate}</div>
-                              <div className="text-[11px] text-slate-500">via {stats.lastChannel}</div>
+                              <div className="text-xs text-slate-500">via {stats.lastChannel}</div>
                             </>
                           ) : (
                             <span className="text-slate-400">–</span>
@@ -1022,7 +1022,7 @@ export const CustomersView: React.FC = () => {
                         {contactLine(cust)}
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 pl-6 text-[11px] text-slate-500">
+                    <div className="flex flex-wrap items-center gap-2 pl-6 text-xs text-slate-500">
                       <div className="relative">
                         <SegmentBadge segment={stats.resolvedCategory} onClick={() => setActiveTagDropdownId(activeTagDropdownId === cust.id ? null : cust.id)} />
                         {activeTagDropdownId === cust.id && segmentMenu(cust)}

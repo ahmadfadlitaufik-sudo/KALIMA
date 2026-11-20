@@ -35,7 +35,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
             </button>
             <button aria-label="Tutup" data-modal-close
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="p-2.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -49,10 +49,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
             <h2 className="flex justify-center">
               <img src="/brand/kalima-logo-dark.png" alt="Kalima Apparel" className="h-8 w-auto" />
             </h2>
-            <p className="text-[11px] text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Heavyweight & Premium Menswear Essentials
             </p>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Channel: <span className="font-bold">{order.channel}</span>
             </p>
           </div>
@@ -147,7 +147,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
               </div>
             )}
             {order.jatuhTempo && order.sisaPiutang > 0 && (
-              <div className="flex justify-between text-rose-600 text-[11px]">
+              <div className="flex justify-between text-rose-600 text-xs">
                 <span>Jatuh Tempo:</span>
                 <span>{order.jatuhTempo}</span>
               </div>
@@ -155,7 +155,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
           </div>
 
           {/* Footer Note */}
-          <div className="text-center space-y-1 text-[11px] text-slate-500 pt-1">
+          <div className="text-center space-y-1 text-xs text-slate-500 pt-1">
             <p>Terima kasih telah memilih Kalima Apparel.</p>
             <p>Barang yang sudah dibeli dapat ditukar maksimal 3 hari sejak diterima (syarat hangtag & kemasan utuh).</p>
             <p className="font-bold text-slate-700">kalima.id · @kalima.apparel</p>
