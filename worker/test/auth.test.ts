@@ -101,6 +101,18 @@ describe('login', () => {
     expect((await loginFrom(OWNER_EMAIL, OWNER_PASSWORD)).status).toBe(429);
   });
 
+  it('purges expired sessions and day-old failures when someone logs in', async () => {
+    await setupOwner();
+    const longAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    await env.DB.prepare("INSERT INTO login_failures (email, ip, failed_at) VALUES ('lama@kalima.id', '', ?)").bind(longAgo).run();
+    await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) SELECT 'kedaluwarsa', id, ?, ? FROM users").bind(longAgo, longAgo).run();
+
+    await call('POST', '/api/auth/login', { email: OWNER_EMAIL, password: OWNER_PASSWORD });
+
+    expect(await env.DB.prepare("SELECT COUNT(*) AS total FROM login_failures WHERE email = 'lama@kalima.id'").first('total')).toBe(0);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS total FROM sessions WHERE token_hash = 'kedaluwarsa'").first('total')).toBe(0);
+  });
+
   it('ignores failures older than 15 minutes', async () => {
     await setupOwner();
     const old = new Date(Date.now() - 16 * 60 * 1000).toISOString();

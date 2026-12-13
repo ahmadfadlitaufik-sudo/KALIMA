@@ -87,6 +87,16 @@ const isRateLimited = async (env: Env, email: string, ip: string): Promise<boole
   return (row?.forEmail ?? 0) >= MAX_FAILURES || (row?.fromIp ?? 0) >= MAX_FAILURES_PER_IP;
 };
 
+/** Hapus sesi kedaluwarsa dan catatan gagal login yang lebih tua dari sehari (dijalankan saat login berhasil). */
+const purgeStaleAuthRows = async (env: Env): Promise<void> => {
+  const now = new Date();
+  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now.toISOString()),
+    env.DB.prepare('DELETE FROM login_failures WHERE failed_at < ?').bind(dayAgo),
+  ]);
+};
+
 const login = async (req: Request, env: Env): Promise<Response> => {
   const body = await readJson<{ email: string; password: string }>(req);
   const email = normalizeEmail(body.email);
@@ -107,6 +117,7 @@ const login = async (req: Request, env: Env): Promise<Response> => {
   }
 
   await env.DB.prepare('DELETE FROM login_failures WHERE email = ?').bind(email).run();
+  await purgeStaleAuthRows(env);
   return json({ user: toSessionUser(user) }, 200, { 'set-cookie': await createSession(env, user.id) });
 };
 

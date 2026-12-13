@@ -333,7 +333,6 @@ interface AppContextType {
   addReseller: (reseller: Omit<Reseller, 'id'>) => Reseller;
 
   // Data management
-  resetData: () => void;
   importInitialData: (importedData: any) => void;
 }
 
@@ -4020,28 +4019,6 @@ export const AppProvider: React.FC<{
     return { success: true, returnedQty };
   };
 
-  const resetData = () => {
-    localStorage.clear();
-    setSeries(INITIAL_SERIES);
-    setSkus(INITIAL_SKUS);
-    setBomItems(INITIAL_BOM);
-    setCustomers(INITIAL_CUSTOMERS);
-    setResellers(INITIAL_RESELLERS);
-    setOrders(INITIAL_ORDERS);
-    setStockMovements(INITIAL_STOCK_MOVEMENTS);
-    setSuratTitip(INITIAL_SURAT_TITIP);
-    setLaporanTitipLaku(INITIAL_LAPORAN_TITIP_LAKU);
-    setBiayaOperasional(INITIAL_BIAYA_OPERASIONAL);
-    setAuditLogs(INITIAL_AUDIT_LOGS);
-    setCashAccounts(INITIAL_CASH_ACCOUNTS);
-    setCashMutations(INITIAL_CASH_MUTATIONS);
-    setStockOpnameSessions(INITIAL_STOCK_OPNAME_SESSIONS);
-    setBankReconciliations(INITIAL_BANK_RECONCILIATIONS);
-    setVendors(INITIAL_VENDORS);
-    setPurchaseOrders(INITIAL_PURCHASE_ORDERS);
-    logAudit('Auth', 'Reset Data Sistem', 'Sistem dikembalikan ke snapshot bawaan awal.');
-  };
-
   const importInitialData = (importedData: any) => {
     if (importedData.series) { seriesRef.current = importedData.series; setSeries(importedData.series); }
     if (importedData.skus) { skusRef.current = importedData.skus; setSkus(importedData.skus); }
@@ -4178,7 +4155,6 @@ export const AppProvider: React.FC<{
       addReseller,
       updateReseller,
       deleteReseller,
-      resetData,
       importInitialData,
     }),
     [
