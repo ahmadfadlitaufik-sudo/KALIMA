@@ -5,6 +5,11 @@ import { Env, SessionUser, UserRole } from './types';
 export const FIRST_OWNER_EMAIL = 'ahmadfadlitaufik@gmail.com';
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 const MAX_FAILURES = 5;
+/** Satu alamat jaringan yang menebak banyak email sekaligus diblokir setelah sekian kegagalan. */
+const MAX_FAILURES_PER_IP = 20;
+/** Dipakai untuk email yang tidak dikenal, agar lama respons sama dengan email terdaftar. */
+const DUMMY_SALT = '00000000000000000000000000000000';
+const DUMMY_HASH = '0'.repeat(64);
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const INVALID_LOGIN = 'Email atau kata sandi salah.';
 
@@ -71,12 +76,15 @@ export const requireOwner = async (req: Request, env: Env): Promise<SessionUser>
 /** Alamat jaringan pengirim (diisi Cloudflare); kosong saat uji lokal. */
 const clientIp = (req: Request): string => req.headers.get('cf-connecting-ip') ?? '';
 
-const countRecentFailures = async (env: Env, email: string, ip: string): Promise<number> => {
+/** true bila email+alamat ini, atau alamat ini secara keseluruhan, sudah terlalu sering gagal. */
+const isRateLimited = async (env: Env, email: string, ip: string): Promise<boolean> => {
   const since = new Date(Date.now() - FAILURE_WINDOW_MS).toISOString();
-  const row = await env.DB.prepare('SELECT COUNT(*) AS total FROM login_failures WHERE email = ? AND ip = ? AND failed_at > ?')
+  const row = await env.DB.prepare(
+    `SELECT COUNT(*) AS fromIp, COALESCE(SUM(email = ?), 0) AS forEmail FROM login_failures WHERE ip = ? AND failed_at > ?`,
+  )
     .bind(email, ip, since)
-    .first<{ total: number }>();
-  return row?.total ?? 0;
+    .first<{ fromIp: number; forEmail: number }>();
+  return (row?.forEmail ?? 0) >= MAX_FAILURES || (row?.fromIp ?? 0) >= MAX_FAILURES_PER_IP;
 };
 
 const login = async (req: Request, env: Env): Promise<Response> => {
@@ -85,12 +93,14 @@ const login = async (req: Request, env: Env): Promise<Response> => {
   const password = typeof body.password === 'string' ? body.password : '';
 
   const ip = clientIp(req);
-  if (await countRecentFailures(env, email, ip) >= MAX_FAILURES) {
+  if (await isRateLimited(env, email, ip)) {
     throw new HttpError(429, 'Terlalu banyak percobaan masuk. Coba lagi 15 menit lagi.');
   }
 
   const user = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first<UserRow>();
-  const isValid = user !== null && user.active === 1 && await verifyPassword(password, user.salt, user.password_hash);
+  // Selalu hitung hash, juga untuk email tak dikenal, agar lama respons tidak membocorkan email terdaftar.
+  const passwordMatches = await verifyPassword(password, user?.salt ?? DUMMY_SALT, user?.password_hash ?? DUMMY_HASH);
+  const isValid = user !== null && user.active === 1 && passwordMatches;
   if (!isValid) {
     await env.DB.prepare('INSERT INTO login_failures (email, ip, failed_at) VALUES (?, ?, ?)').bind(email, ip, new Date().toISOString()).run();
     throw new HttpError(401, INVALID_LOGIN);

@@ -1,4 +1,3 @@
-import { Buffer } from 'node:buffer';
 import { requireOwner, requireUser } from './auth';
 import { applyReadPolicy, applyWritePolicy } from './policy';
 import { HttpError, json } from './http';
@@ -17,16 +16,26 @@ const TOO_LARGE = 'Data terlalu besar untuk disimpan. Hubungi pengembang.';
 const pipeThrough = async (bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> =>
   new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
+const toBase64 = (bytes: Uint8Array): string => {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+};
+
+const fromBase64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+
 /** JSON → teks gzip+base64 berawalan "gz:" untuk disimpan di D1. */
 const encodeDoc = async (json: string): Promise<string> =>
-  COMPRESSED_PREFIX + Buffer.from(await pipeThrough(new TextEncoder().encode(json), new CompressionStream('gzip'))).toString('base64');
+  COMPRESSED_PREFIX + toBase64(await pipeThrough(new TextEncoder().encode(json), new CompressionStream('gzip')));
 
 /** Isi kolom data → objek; menerima data lama (JSON polos) maupun terkompresi. */
 export const decodeDoc = async (stored: string): Promise<Record<string, unknown>> => {
   if (!stored.startsWith(COMPRESSED_PREFIX)) {
     return JSON.parse(stored);
   }
-  const bytes = Buffer.from(stored.slice(COMPRESSED_PREFIX.length), 'base64');
+  const bytes = fromBase64(stored.slice(COMPRESSED_PREFIX.length));
   return JSON.parse(new TextDecoder().decode(await pipeThrough(bytes, new DecompressionStream('gzip'))));
 };
 
@@ -160,7 +169,24 @@ const saveDoc = async (req: Request, env: Env, id: WorkspaceDocId, user: Session
   // Tanpa versi dasar (skrip impor): timpa versi yang baru dibaca.
   const expectedVersion = baseVersion === undefined ? previous?.version ?? 0 : (baseVersion as number);
   const saved = await writeDoc(env, id, payload, user.email, expectedVersion, previous);
+  if (saved && id === 'audit_logs') {
+    await archiveOverflowAuditLogs(env, stored, next);
+  }
   return saved ? json(saved) : conflict(env, id);
+};
+
+/** Entri jejak audit yang tergeser dari batas penyimpanan dipindah ke arsip permanen, bukan dibuang. */
+const archiveOverflowAuditLogs = async (env: Env, stored: Record<string, unknown> | null, next: Record<string, unknown>): Promise<void> => {
+  const kept = new Set((next.auditLogs as { id?: unknown }[]).map((entry) => String(entry.id ?? '')));
+  const dropped = (Array.isArray(stored?.auditLogs) ? (stored!.auditLogs as { id?: unknown }[]) : [])
+    .filter((entry) => entry && !kept.has(String(entry.id ?? '')));
+  if (dropped.length === 0) {
+    return;
+  }
+  const archivedAt = new Date().toISOString();
+  await env.DB.batch(dropped.map((entry) =>
+    env.DB.prepare('INSERT OR IGNORE INTO audit_archive (id, data, archived_at) VALUES (?, ?, ?)')
+      .bind(String(entry.id ?? `tanpa-id-${crypto.randomUUID()}`), JSON.stringify(entry), archivedAt)));
 };
 
 const listHistory = async (env: Env, id: WorkspaceDocId): Promise<Response> => {

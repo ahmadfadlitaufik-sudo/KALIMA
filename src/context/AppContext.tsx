@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { showNotice } from '../services/dialogStore';
+import { askConfirm, showNotice } from '../services/dialogStore';
+import { clearLocalBusinessData } from '../services/localCache';
 import { accountDeletionBlocker } from '../services/financeChecks';
 import { ApiError, WorkspaceDocId, api, onUnauthorized } from '../services/api';
 import { SyncBase, docsToRefetch, isFreshBrowser, loadSyncBase, markServerLoaded, pickInitial, snapshotDoc, storeSyncBase } from '../services/workspaceSync';
@@ -871,16 +872,18 @@ export const AppProvider: React.FC<{
   pullWorkspaceRef.current = pullWorkspace;
 
   /** Simpan ulang dokumen yang belum tersimpan (gagal, atau tertunda karena update dari pengguna lain). */
-  const retryDirtyDocsRef = useRef<() => void>(() => {});
-  retryDirtyDocsRef.current = () => {
+  const retryDirtyDocsRef = useRef<() => Promise<void>>(async () => {});
+  retryDirtyDocsRef.current = async () => {
     const dirty = saverRef.current.dirtyDocs();
-    if (dirty.includes('orders') || dirty.includes('stock_movements')) void saveOrdersToCloud();
-    if (dirty.includes('master')) void saveMasterToCloud();
-    if (dirty.includes('finance')) void saveFinanceToCloud();
-    if (dirty.includes('operations')) void saveOperationsToCloud();
+    const saves: Promise<unknown>[] = [];
+    if (dirty.includes('orders') || dirty.includes('stock_movements')) saves.push(saveOrdersToCloud());
+    if (dirty.includes('master')) saves.push(saveMasterToCloud());
+    if (dirty.includes('finance')) saves.push(saveFinanceToCloud());
+    if (dirty.includes('operations')) saves.push(saveOperationsToCloud());
     if (dirty.includes('audit_logs')) {
-      saveWorkspaceDoc('audit_logs', () => ({ auditLogs: auditLogsRef.current.slice(0, 150) })).catch((err) => reportSaveError('audit_logs', err));
+      saves.push(saveWorkspaceDoc('audit_logs', () => ({ auditLogs: auditLogsRef.current.slice(0, 150) })).catch((err) => reportSaveError('audit_logs', err)));
     }
+    await Promise.all(saves);
   };
 
   // Muat data dari server saat aplikasi dibuka, lalu cek perubahan tiap 5 detik selama tab terlihat.
@@ -895,7 +898,7 @@ export const AppProvider: React.FC<{
         freshBrowserRef.current = false;
         isCloudInitializedRef.current = true;
         markServerLoaded(localStorage, STORAGE_PREFIX);
-        retryDirtyDocsRef.current();
+        void retryDirtyDocsRef.current();
       } catch (err) {
         console.warn('Initial workspace load failed:', err);
         setCloudSyncStatus('offline');
@@ -915,7 +918,7 @@ export const AppProvider: React.FC<{
           await pullWorkspace(changed);
         }
         if (!cancelled) {
-          retryDirtyDocsRef.current();
+          void retryDirtyDocsRef.current();
         }
       } catch (err) {
         console.warn('Workspace poll failed:', err);
@@ -1188,17 +1191,35 @@ export const AppProvider: React.FC<{
 
   const isOwner = currentUser.role === 'owner';
 
+  /**
+   * Keluar: kirim dulu semua perubahan yang tertunda (termasuk catatan logout), tanya bila masih ada yang gagal,
+   * lalu hapus salinan data usaha dari perangkat ini.
+   */
   const logout = async (): Promise<void> => {
-    logAudit('Auth', 'Logout Pengguna', `Pengguna ${currentUser.name} keluar dari sistem`);
+    auditLogsRef.current = [buildAuditEntry('Auth', 'Logout Pengguna', `Pengguna ${currentUser.name} keluar dari sistem`), ...auditLogsRef.current];
+    saverRef.current.markDirty('audit_logs');
+    [masterSyncTimeoutRef, financeSyncTimeoutRef, operationsSyncTimeoutRef, auditSyncTimeoutRef].forEach((ref) => clearTimeout(ref.current));
+    await retryDirtyDocsRef.current();
+    const unsaved = saverRef.current.dirtyDocs().filter((id) => id !== 'audit_logs');
+    if (unsaved.length > 0) {
+      const leave = await askConfirm(
+        'Ada perubahan yang belum terkirim ke server. Jika keluar sekarang, perubahan itu hilang dari perangkat ini. Tetap keluar?',
+        { title: 'Perubahan belum tersimpan', confirmLabel: 'Tetap keluar', danger: true },
+      );
+      if (!leave) {
+        return;
+      }
+    }
     try {
+      clearLocalBusinessData(localStorage);
       sessionStorage.removeItem(`${STORAGE_PREFIX}login_logged_${currentUser.id}`);
     } catch {
-      // abaikan
+      // penyimpanan browser tidak tersedia: tidak ada yang perlu dihapus
     }
     await onSignOut();
   };
 
-  const logAudit = (module: AuditLog['module'], action: string, detail: string) => {
+  const buildAuditEntry = (module: AuditLog['module'], action: string, detail: string): AuditLog => {
     const now = new Date();
     const formattedTime = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const newEntry: AuditLog = {
@@ -1210,6 +1231,11 @@ export const AppProvider: React.FC<{
       module,
       detail,
     };
+    return newEntry;
+  };
+
+  const logAudit = (module: AuditLog['module'], action: string, detail: string) => {
+    const newEntry = buildAuditEntry(module, action, detail);
     setAuditLogs((prev) => [newEntry, ...prev.slice(0, 200)]);
   };
 

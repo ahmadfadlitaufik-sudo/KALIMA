@@ -87,6 +87,20 @@ describe('login', () => {
     expect(fromOwnerNetwork.status).toBe(200);
   });
 
+  it('blocks one network address that keeps guessing across many emails', async () => {
+    await setupOwner();
+    const loginFrom = (email: string, password: string) => SELF.fetch('https://kalima.test/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.50' },
+      body: JSON.stringify({ email, password }),
+    });
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await loginFrom(`tebak${attempt}@kalima.id`, 'salah-sekali');
+    }
+
+    expect((await loginFrom(OWNER_EMAIL, OWNER_PASSWORD)).status).toBe(429);
+  });
+
   it('ignores failures older than 15 minutes', async () => {
     await setupOwner();
     const old = new Date(Date.now() - 16 * 60 * 1000).toISOString();

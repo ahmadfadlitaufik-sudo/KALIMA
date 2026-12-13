@@ -139,6 +139,20 @@ describe('save validation', () => {
   });
 });
 
+describe('audit trail overflow', () => {
+  it('moves entries pushed past the limit into the archive instead of dropping them', async () => {
+    const cookie = await setupOwner();
+    const entries = (from: number, count: number) => Array.from({ length: count }, (_, index) => ({ id: `log-${from + index}`, detail: 'x' }));
+    await save(cookie, 'audit_logs', { auditLogs: entries(0, 1000) }, 0);
+
+    await save(cookie, 'audit_logs', { auditLogs: entries(1000, 3) }, 1);
+
+    const archived = await env.DB.prepare('SELECT id, data FROM audit_archive ORDER BY id').all<{ id: string; data: string }>();
+    expect(archived.results).toHaveLength(3);
+    expect(JSON.parse(archived.results[0].data)).toMatchObject({ detail: 'x' });
+  });
+});
+
 describe('password change', () => {
   it('ends every other session of the user but keeps the current one', async () => {
     const current = await setupOwner();
