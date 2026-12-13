@@ -95,6 +95,8 @@ export interface OrderItem {
   qty: number;
   hargaSatuan: number;
   hppSatuan: number; // Frozen at transaction time
+  /** true bila HPP diisi otomatis dari perkiraan Master SKU/seri karena kosong saat transaksi. */
+  hppEstimasi?: boolean;
   subtotal: number;
 }
 

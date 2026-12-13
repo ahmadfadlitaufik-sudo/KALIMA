@@ -121,6 +121,9 @@ const changePassword = async (req: Request, env: Env): Promise<Response> => {
     throw new HttpError(400, reason);
   }
   await setPassword(env, user.id, body.newPassword as string);
+  // Akhiri sesi di perangkat lain; sesi yang sedang dipakai tetap berlaku.
+  await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
+    .bind(user.id, await sha256Hex(getCookie(req, 'sid') ?? '')).run();
   return noContent();
 };
 

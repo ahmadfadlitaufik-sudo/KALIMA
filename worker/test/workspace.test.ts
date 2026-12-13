@@ -90,7 +90,7 @@ describe('workspace API', () => {
     const cookie = await setupOwner();
     const noise = Array.from({ length: 24 }, () => Array.from(crypto.getRandomValues(new Uint8Array(65_536)), (b) => b.toString(16).padStart(2, '0')).join('')).join('');
 
-    const res = await put(cookie, 'orders', { orders: [noise] });
+    const res = await put(cookie, 'orders', { orders: [{ id: noise }] });
 
     expect(res.status).toBe(413);
   });

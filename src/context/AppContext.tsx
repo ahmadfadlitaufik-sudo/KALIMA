@@ -6,6 +6,7 @@ import { SyncBase, docsToRefetch, isFreshBrowser, loadSyncBase, markServerLoaded
 import { ListSnapshot, mergeList, mergeValue } from '../services/threeWayMerge';
 import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
+import { repairMissingHpp } from '../services/hppRepair';
 
 /** Selang cek perubahan data di server (ms) selama tab terlihat. */
 const POLL_INTERVAL_MS = 5000;
@@ -575,11 +576,15 @@ export const AppProvider: React.FC<{
   const saveWorkspaceDoc = (id: WorkspaceDocId, build: () => object): Promise<void> => saverRef.current.save(id, build);
 
   /** Gagal simpan: data lokal tetap ada, status sinkron jadi error, data terlalu besar diberi tahu. */
+  /** Pesan penolakan terakhir yang sudah ditampilkan, agar percobaan ulang tiap 5 detik tidak memunculkannya lagi. */
+  const lastSaveNoticeRef = useRef('');
   const reportSaveError = (id: WorkspaceDocId, err: unknown) => {
     console.warn(`Failed to save ${id} to server:`, err);
     setCloudSyncStatus('error');
-    if ((err instanceof ApiError && err.status === 413) || err instanceof NotLoadedError) {
-      void showNotice(err.message);
+    const rejected = err instanceof ApiError && [400, 413, 422].includes(err.status);
+    if ((rejected || err instanceof NotLoadedError) && lastSaveNoticeRef.current !== (err as Error).message) {
+      lastSaveNoticeRef.current = (err as Error).message;
+      void showNotice((err as Error).message);
     }
   };
 
@@ -3868,60 +3873,16 @@ export const AppProvider: React.FC<{
     if (orders.length > 0) {
       syncCustomersFromOrders();
 
-      // Sanitize any corrupted historical orders HPP
-      let hasHppFix = false;
-      const totalAksesoris = bomItems.reduce((a, b) => a + b.biayaPerUnit, 0);
-
-      const fixedOrders = orders.map((ord) => {
-        let orderTotalHpp = 0;
-        let modified = false;
-
-        const updatedItems = ord.items.map((it) => {
-          const skuObj = skus.find((s) => s.sku === it.sku);
-          const sCode = skuObj?.seriesCode || (it.sku.includes('290') ? '290OV' : it.sku.includes('185') ? '185RG' : it.sku.includes('BAG') ? 'BAG' : '210OV');
-          const serObj = series.find((s) => s.code === sCode);
-          const isApparel = sCode === '210OV' || sCode === '290OV' || sCode === '185RG';
-
-          let standardHpp = skuObj?.hpp;
-          if (!standardHpp || standardHpp < 20000) {
-            standardHpp = serObj ? serObj.baseCost + totalAksesoris : (sCode === '290OV' ? 74500 : sCode === '185RG' ? 45500 : 57500);
-          }
-
-          let itemHpp = it.hppSatuan;
-          if (!itemHpp || (isApparel && itemHpp < 20000)) {
-            itemHpp = standardHpp;
-            modified = true;
-            hasHppFix = true;
-          }
-
-          orderTotalHpp += itemHpp * it.qty;
-
-          return {
-            ...it,
-            hppSatuan: itemHpp,
-          };
-        });
-
-        if (modified || ord.totalHpp !== orderTotalHpp) {
-          const channelObj = channels.find((c) => c.name === ord.channel);
-          const adminFeePct = channelObj?.adminFeePercent ?? 0;
-          const netSales = Math.max(0, ord.subtotal - (ord.diskon || 0));
-          const adminFeeAmount = Math.round((netSales * adminFeePct) / 100);
-          const labaKotor = netSales - orderTotalHpp - adminFeeAmount;
-
-          return {
-            ...ord,
-            items: updatedItems,
-            adminFeeAmount,
-            totalHpp: orderTotalHpp,
-            labaKotor,
-          };
-        }
-        return ord;
-      });
-
-      if (hasHppFix) {
-        setOrders(fixedOrders);
+      // Isi HPP yang kosong dengan perkiraan dari Master SKU/seri, ditandai dan dicatat di Jejak Audit.
+      const hppRepair = repairMissingHpp(orders, skus, series, bomItems);
+      if (hppRepair.repairedItems > 0) {
+        setOrders(hppRepair.orders);
+        logAudit(
+          'Penjualan',
+          'HPP perkiraan otomatis',
+          `${hppRepair.repairedItems} item di ${hppRepair.repairedOrders} order belum punya HPP, diisi perkiraan dari Master SKU/seri dan ditandai "HPP perkiraan".` +
+            (hppRepair.unresolvedItems > 0 ? ` ${hppRepair.unresolvedItems} item lain tidak bisa diperkirakan; isi HPP di Master SKU.` : ''),
+        );
       }
     }
   }, []);

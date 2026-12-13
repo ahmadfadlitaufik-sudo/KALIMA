@@ -9,6 +9,7 @@ beforeEach(async () => {
     env.DB.prepare('DELETE FROM sessions'),
     env.DB.prepare('DELETE FROM login_failures'),
     env.DB.prepare('DELETE FROM workspace_docs'),
+    env.DB.prepare('DELETE FROM workspace_history'),
     env.DB.prepare('DELETE FROM users'),
   ]);
 });

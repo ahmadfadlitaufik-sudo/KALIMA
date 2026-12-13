@@ -1,8 +1,9 @@
 import { Buffer } from 'node:buffer';
-import { requireUser } from './auth';
+import { requireOwner, requireUser } from './auth';
 import { applyReadPolicy, applyWritePolicy } from './policy';
 import { HttpError, json } from './http';
 import { Env, SessionUser } from './types';
+import { assertDocShape, assertNoMassDrop, keepMissingFields } from './validation';
 
 export const WORKSPACE_DOC_IDS = ['orders', 'stock_movements', 'master', 'finance', 'operations', 'audit_logs'] as const;
 export type WorkspaceDocId = (typeof WORKSPACE_DOC_IDS)[number];
@@ -57,8 +58,75 @@ const readVersions = async (env: Env): Promise<Response> => {
   return json({ versions });
 };
 
+/** Riwayat disimpan 30 hari, paling sedikit 20 dan paling banyak 200 versi per dokumen. */
+const HISTORY_DAYS = 30;
+const HISTORY_MIN_KEEP = 20;
+const HISTORY_MAX_KEEP = 200;
+
+interface StoredRow {
+  data: string;
+  version: number;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+const readStored = (env: Env, id: WorkspaceDocId): Promise<StoredRow | null> =>
+  env.DB.prepare('SELECT data, version, updated_at, updated_by FROM workspace_docs WHERE id = ?').bind(id).first<StoredRow>();
+
+/** Salin versi yang baru saja ditimpa ke riwayat, lalu pangkas riwayat lama. */
+const archive = async (env: Env, id: WorkspaceDocId, previous: StoredRow): Promise<void> => {
+  const cutoff = new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO workspace_history (doc_id, version, data, updated_at, updated_by, archived_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    ).bind(id, previous.version, previous.data, previous.updated_at, previous.updated_by, new Date().toISOString()),
+    env.DB.prepare(
+      `DELETE FROM workspace_history WHERE doc_id = ?1 AND (
+         version NOT IN (SELECT version FROM workspace_history WHERE doc_id = ?1 ORDER BY version DESC LIMIT ?2)
+         OR (archived_at < ?3 AND version NOT IN (SELECT version FROM workspace_history WHERE doc_id = ?1 ORDER BY version DESC LIMIT ?4))
+       )`,
+    ).bind(id, HISTORY_MAX_KEEP, cutoff, HISTORY_MIN_KEEP),
+  ]);
+};
+
+/**
+ * Tulis dokumen bila versinya masih `expectedVersion` (0 = belum ada); versi lama masuk riwayat.
+ * Mengembalikan null bila orang lain sudah menyimpan lebih dulu.
+ */
+const writeDoc = async (
+  env: Env,
+  id: WorkspaceDocId,
+  payload: string,
+  email: string,
+  expectedVersion: number,
+  previous: StoredRow | null,
+): Promise<{ version: number; updatedAt: string } | null> => {
+  const updatedAt = new Date().toISOString();
+  const row = expectedVersion === 0
+    ? await env.DB.prepare(
+      `INSERT INTO workspace_docs (id, data, version, updated_at, updated_by) VALUES (?, ?, 1, ?, ?)
+       ON CONFLICT(id) DO NOTHING RETURNING version`,
+    ).bind(id, payload, updatedAt, email).first<{ version: number }>()
+    : await env.DB.prepare(
+      `UPDATE workspace_docs SET data = ?, version = version + 1, updated_at = ?, updated_by = ?
+       WHERE id = ? AND version = ? RETURNING version`,
+    ).bind(payload, updatedAt, email, id, expectedVersion).first<{ version: number }>();
+  if (!row) {
+    return null;
+  }
+  if (previous && previous.version === expectedVersion) {
+    await archive(env, id, previous);
+  }
+  return { version: row.version, updatedAt };
+};
+
+const conflict = async (env: Env, id: WorkspaceDocId): Promise<Response> => {
+  // Orang lain sudah menyimpan lebih dulu: klien harus ambil, gabungkan, lalu simpan ulang.
+  const current = await env.DB.prepare('SELECT version FROM workspace_docs WHERE id = ?').bind(id).first<{ version: number }>();
+  return json({ error: 'Data sudah diubah pengguna lain. Memuat ulang lalu menyimpan lagi.', version: current?.version ?? 0 }, 409);
+};
+
 const saveDoc = async (req: Request, env: Env, id: WorkspaceDocId, user: SessionUser): Promise<Response> => {
-  const email = user.email;
   const raw = await req.text();
   if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
     throw new HttpError(413, TOO_LARGE);
@@ -77,41 +145,43 @@ const saveDoc = async (req: Request, env: Env, id: WorkspaceDocId, user: Session
   if (baseVersion !== undefined && (!Number.isInteger(baseVersion) || (baseVersion as number) < 0)) {
     throw new HttpError(400, 'Data yang dikirim tidak valid.');
   }
+  assertDocShape(id, data as Record<string, unknown>);
 
-  const storedRow = await env.DB.prepare('SELECT data FROM workspace_docs WHERE id = ?').bind(id).first<{ data: string }>();
-  const stored = storedRow ? await decodeDoc(storedRow.data) : null;
-  const updatedAt = new Date().toISOString();
-  const payload = await encodeDoc(JSON.stringify(applyWritePolicy(id, data as Record<string, unknown>, stored, user)));
+  const previous = await readStored(env, id);
+  const stored = previous ? await decodeDoc(previous.data) : null;
+  const incoming = keepMissingFields(id, data as Record<string, unknown>, stored);
+  const next = applyWritePolicy(id, incoming, stored, user);
+  assertNoMassDrop(id, next, stored);
+
+  const payload = await encodeDoc(JSON.stringify(next));
   if (payload.length > MAX_STORED_BYTES) {
     throw new HttpError(413, TOO_LARGE);
   }
-  let row: { version: number } | null;
-  if (baseVersion === undefined) {
-    // Tanpa versi dasar (skrip impor): timpa apa adanya.
-    row = await env.DB.prepare(
-      `INSERT INTO workspace_docs (id, data, version, updated_at, updated_by) VALUES (?, ?, 1, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET data = excluded.data, version = workspace_docs.version + 1,
-         updated_at = excluded.updated_at, updated_by = excluded.updated_by
-       RETURNING version`,
-    ).bind(id, payload, updatedAt, email).first<{ version: number }>();
-  } else if (baseVersion === 0) {
-    row = await env.DB.prepare(
-      `INSERT INTO workspace_docs (id, data, version, updated_at, updated_by) VALUES (?, ?, 1, ?, ?)
-       ON CONFLICT(id) DO NOTHING RETURNING version`,
-    ).bind(id, payload, updatedAt, email).first<{ version: number }>();
-  } else {
-    row = await env.DB.prepare(
-      `UPDATE workspace_docs SET data = ?, version = version + 1, updated_at = ?, updated_by = ?
-       WHERE id = ? AND version = ? RETURNING version`,
-    ).bind(payload, updatedAt, email, id, baseVersion).first<{ version: number }>();
-  }
+  // Tanpa versi dasar (skrip impor): timpa versi yang baru dibaca.
+  const expectedVersion = baseVersion === undefined ? previous?.version ?? 0 : (baseVersion as number);
+  const saved = await writeDoc(env, id, payload, user.email, expectedVersion, previous);
+  return saved ? json(saved) : conflict(env, id);
+};
 
-  if (!row) {
-    // Orang lain sudah menyimpan lebih dulu: klien harus ambil, gabungkan, lalu simpan ulang.
-    const current = await env.DB.prepare('SELECT version FROM workspace_docs WHERE id = ?').bind(id).first<{ version: number }>();
-    return json({ error: 'Data sudah diubah pengguna lain. Memuat ulang lalu menyimpan lagi.', version: current?.version ?? 0 }, 409);
+const listHistory = async (env: Env, id: WorkspaceDocId): Promise<Response> => {
+  const { results } = await env.DB.prepare(
+    'SELECT version, updated_at, updated_by, archived_at FROM workspace_history WHERE doc_id = ? ORDER BY version DESC',
+  ).bind(id).all<{ version: number; updated_at: string; updated_by: string | null; archived_at: string }>();
+  return json({
+    versions: results.map((row) => ({ version: row.version, updatedAt: row.updated_at, updatedBy: row.updated_by, archivedAt: row.archived_at })),
+  });
+};
+
+/** Owner: jadikan versi lama sebagai versi terbaru; versi yang sedang berlaku ikut masuk riwayat. */
+const restoreVersion = async (env: Env, id: WorkspaceDocId, version: number, owner: SessionUser): Promise<Response> => {
+  const archived = await env.DB.prepare('SELECT data FROM workspace_history WHERE doc_id = ? AND version = ?')
+    .bind(id, version).first<{ data: string }>();
+  if (!archived) {
+    throw new HttpError(404, 'Versi tersebut tidak ada di riwayat.');
   }
-  return json({ version: row.version, updatedAt });
+  const previous = await readStored(env, id);
+  const saved = await writeDoc(env, id, archived.data, owner.email, previous?.version ?? 0, previous);
+  return saved ? json(saved) : conflict(env, id);
 };
 
 /** Tangani /api/workspace*; kembalikan null bila jalur bukan milik modul ini. */
@@ -126,6 +196,16 @@ export const handleWorkspace = async (req: Request, env: Env, path: string): Pro
   }
   if (req.method === 'GET' && path === '/api/workspace/versions') {
     return readVersions(env);
+  }
+  const history = /^\/api\/workspace\/history\/([a-z_]+)(?:\/(\d+)\/restore)?$/.exec(path);
+  if (history && isWorkspaceDocId(history[1])) {
+    const owner = await requireOwner(req, env);
+    if (req.method === 'GET' && !history[2]) {
+      return listHistory(env, history[1]);
+    }
+    if (req.method === 'POST' && history[2]) {
+      return restoreVersion(env, history[1], Number(history[2]), owner);
+    }
   }
   const id = path.slice('/api/workspace/'.length);
   if (req.method === 'PUT' && isWorkspaceDocId(id)) {
