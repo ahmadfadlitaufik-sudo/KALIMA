@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { askConfirm, showNotice } from '../services/dialogStore';
 import { stockValue } from '../services/dashboardMetrics';
+import { cashPosTotal, currentPeriodProfit } from '../services/cashLedger';
 import {
   Scale,
   DollarSign,
@@ -60,6 +61,7 @@ export const BalanceSheetSection: React.FC = () => {
     skus,
     purchaseOrders,
     biayaOperasional,
+    cashMutations,
     calculateStockSummary,
     isOwner,
     currentUser,
@@ -193,23 +195,18 @@ export const BalanceSheetSection: React.FC = () => {
     };
   }, [purchaseOrders, config.hutangBiayaLainnya]);
 
-  // 7. LABA BERSIH PERIODE BERJALAN (CURRENT PERIOD NET PROFIT)
-  const labaPeriodeBerjalan = useMemo(() => {
-    const validOrders = orders.filter((o) => o.statusOrder !== 'batal');
-    const totalOmzet = validOrders.reduce((sum, o) => sum + (o.totalTagihan - (o.ongkir || 0)), 0);
-    const totalHPP = validOrders.reduce((sum, o) => sum + (o.totalHpp || 0), 0);
-    const totalAdminFee = validOrders.reduce((sum, o) => sum + (o.adminFeeAmount || 0), 0);
-    const totalOpex = biayaOperasional.reduce((sum, b) => sum + (b.jumlah || 0), 0);
+  // 7. LABA BERSIH PERIODE BERJALAN — sejak tanggal saldo awal (kalau diisi), supaya cocok dengan kas yang mulai dicatat saat itu
+  const saldoAwalSejak = config.tanggalSaldoAwal || undefined;
+  const labaPeriodeBerjalan = useMemo(
+    () => currentPeriodProfit(orders, biayaOperasional, cashMutations, saldoAwalSejak),
+    [orders, biayaOperasional, cashMutations, saldoAwalSejak]
+  );
 
-    const labaBersih = totalOmzet - totalHPP - totalAdminFee - totalOpex;
-    return labaBersih;
-  }, [orders, biayaOperasional]);
-
-  // 8. EKUITAS / MODAL (EQUITY)
+  // 8. EKUITAS / MODAL (EQUITY) — angka pengaturan + setoran modal & prive yang dicatat lewat kas manual
   const equitySummary = useMemo(() => {
-    const modalDisetor = config.modalDisetorAwal || 0;
+    const modalDisetor = (config.modalDisetorAwal || 0) + cashPosTotal(cashMutations, 'modal', { start: saldoAwalSejak });
     const labaDitahan = config.labaDitahanTahunLalu || 0;
-    const prive = config.privePemilik || 0;
+    const prive = (config.privePemilik || 0) + cashPosTotal(cashMutations, 'prive', { start: saldoAwalSejak });
     const totalEkuitas = modalDisetor + labaDitahan + labaPeriodeBerjalan - prive;
 
     return {
@@ -219,7 +216,7 @@ export const BalanceSheetSection: React.FC = () => {
       prive,
       totalEkuitas,
     };
-  }, [config, labaPeriodeBerjalan]);
+  }, [config, cashMutations, saldoAwalSejak, labaPeriodeBerjalan]);
 
   // TOTAL KEWAJIBAN & EKUITAS (PASIVA)
   const totalPasiva = useMemo(() => {
@@ -1059,7 +1056,9 @@ export const BalanceSheetSection: React.FC = () => {
                 <div className="flex items-center justify-between text-slate-300">
                   <div className="flex items-center gap-1">
                     <span>Laba Bersih Periode Berjalan</span>
-                    <span className="text-xs text-slate-500">(dari Laba Rugi)</span>
+                    <span className="text-xs text-slate-500">
+                      {config.tanggalSaldoAwal ? `(sejak ${new Date(`${config.tanggalSaldoAwal}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })})` : '(semua periode)'}
+                    </span>
                   </div>
                   <span className={`font-mono font-bold ${equitySummary.labaPeriodeBerjalan >= 0 ? 'text-indigo-700' : 'text-rose-700'}`}>
                     Rp {equitySummary.labaPeriodeBerjalan.toLocaleString('id-ID')}
@@ -1745,6 +1744,7 @@ const BalanceConfigModal: React.FC<BalanceConfigModalProps> = ({
   const [privePemilik, setPrivePemilik] = useState<number>(currentConfig.privePemilik || 0);
   const [uangMukaLainnya, setUangMukaLainnya] = useState<number>(currentConfig.uangMukaLainnya || 0);
   const [hutangBiayaLainnya, setHutangBiayaLainnya] = useState<number>(currentConfig.hutangBiayaLainnya || 0);
+  const [tanggalSaldoAwal, setTanggalSaldoAwal] = useState<string>(currentConfig.tanggalSaldoAwal || '');
 
   if (!isOpen) return null;
 
@@ -1756,6 +1756,7 @@ const BalanceConfigModal: React.FC<BalanceConfigModalProps> = ({
       privePemilik,
       uangMukaLainnya,
       hutangBiayaLainnya,
+      ...(tanggalSaldoAwal ? { tanggalSaldoAwal } : {}),
       lastUpdated: new Date().toISOString(),
     });
   };
@@ -1779,6 +1780,22 @@ const BalanceConfigModal: React.FC<BalanceConfigModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div>
+            <label htmlFor="tanggal-saldo-awal" className="block text-slate-400 font-semibold mb-1">
+              Tanggal Saldo Awal
+            </label>
+            <input
+              id="tanggal-saldo-awal"
+              type="date"
+              value={tanggalSaldoAwal}
+              onChange={(e) => setTanggalSaldoAwal(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 font-mono text-white focus:outline-none focus:border-amber-500"
+            />
+            <p className="text-xs text-slate-500 mt-1">
+              Tanggal saldo kas awal dicatat. Laba periode berjalan dihitung sejak tanggal ini; laba sebelumnya isi di Laba Ditahan. Kosongkan untuk menghitung semua periode.
+            </p>
+          </div>
+
           <div>
             <label className="block text-slate-400 font-semibold mb-1">
               Modal Awal Disetor Pemilik (Rp) *

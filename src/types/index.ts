@@ -285,7 +285,12 @@ export interface CashMutation {
   isReconciled?: boolean;
   reconciledSessionId?: string;
   reconciledAt?: string;
+  /** Untuk kas manual: masuk laba rugi sebagai pendapatan lain, atau mengubah ekuitas (modal/prive). */
+  pos?: CashPos;
 }
+
+/** Posisi kas manual di laporan: pendapatan lain (laba rugi), setoran modal, atau prive Owner. */
+export type CashPos = 'pendapatan_lain' | 'modal' | 'prive';
 
 export interface BankReconciliationSession {
   id: string;
@@ -468,6 +473,8 @@ export interface BalanceSheetConfig {
   privePemilik: number;
   uangMukaLainnya: number;
   hutangBiayaLainnya: number;
+  /** YYYY-MM-DD: laba periode berjalan dihitung sejak tanggal ini (saldo awal kas). Kosong = semua periode. */
+  tanggalSaldoAwal?: string;
   lastUpdated?: string;
 }
 

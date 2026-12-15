@@ -31,6 +31,7 @@ import { CashBankSection } from '../components/CashBankSection';
 import { BalanceSheetSection } from '../components/BalanceSheetSection';
 import { MonthlyPnLChart } from '../components/MonthlyPnLChart';
 import { useCashBank } from '../hooks/useCashBank';
+import { cashPosTotal } from '../services/cashLedger';
 
 /** Jumlah baris per tampilan untuk daftar panjang (OPEX, piutang). */
 const LIST_PAGE_SIZE = 25;
@@ -49,6 +50,7 @@ export const FinanceView: React.FC = () => {
 
   const {
     cashAccounts,
+    cashMutations,
     handleSalesPaymentSaved,
     defaultAccount,
     potongSaldo,
@@ -199,7 +201,7 @@ export const FinanceView: React.FC = () => {
       kategori: finalCategory,
       deskripsi: editOpexDeskripsi.trim() || finalCategory,
       jumlah: editOpexJumlah,
-      accountId: editOpexAccountId === 'none' ? undefined : editOpexAccountId,
+      accountId: editOpexAccountId === 'none' ? '' : editOpexAccountId,
     });
 
     setEditingOpex(null);
@@ -268,7 +270,14 @@ export const FinanceView: React.FC = () => {
     return monthOpex.reduce((sum, b) => sum + b.jumlah, 0);
   }, [monthOpex]);
 
-  const netProfit = grossProfit - totalOpex;
+  /** Pendapatan lain dari kas masuk manual (bukan order) di periode yang difilter. */
+  const otherIncome = useMemo(() => {
+    if (filterType === 'month') return cashPosTotal(cashMutations, 'pendapatan_lain', { start: `${selectedMonth}-01`, end: `${selectedMonth}-31` });
+    if (filterType === 'custom') return cashPosTotal(cashMutations, 'pendapatan_lain', { start: customStartDate || undefined, end: customEndDate || undefined });
+    return cashPosTotal(cashMutations, 'pendapatan_lain', {});
+  }, [cashMutations, filterType, selectedMonth, customStartDate, customEndDate]);
+
+  const netProfit = grossProfit - totalOpex + otherIncome;
 
   /** Nama periode yang sedang difilter, untuk judul rincian laba rugi. */
   const plPeriodLabel =
@@ -601,6 +610,7 @@ export const FinanceView: React.FC = () => {
           <MonthlyPnLChart
             orders={orders}
             biayaOperasional={biayaOperasional}
+            cashMutations={cashMutations}
             selectedMonth={filterType === 'month' ? selectedMonth : undefined}
             onSelectMonth={(m) => {
               setSelectedMonth(m);
@@ -653,6 +663,12 @@ export const FinanceView: React.FC = () => {
                   <span>(-) Biaya operasional</span>
                   <span>- Rp {totalOpex.toLocaleString('id-ID')}</span>
                 </div>
+                {otherIncome > 0 && (
+                  <div className="flex justify-between text-slate-900">
+                    <span>(+) Pendapatan lain (kas manual)</span>
+                    <span>Rp {otherIncome.toLocaleString('id-ID')}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-base font-black text-indigo-700 pt-2 border-t-2 border-slate-700">
                   <span>(=) LABA BERSIH</span>
                   <span>Rp {netProfit.toLocaleString('id-ID')}</span>

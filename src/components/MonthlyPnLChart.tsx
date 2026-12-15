@@ -24,11 +24,13 @@ import {
   CheckCircle2,
   Table as TableIcon,
 } from 'lucide-react';
-import { Order, BiayaOperasional } from '../types';
+import { Order, BiayaOperasional, CashMutation } from '../types';
 
 interface MonthlyPnLChartProps {
   orders: Order[];
   biayaOperasional: BiayaOperasional[];
+  /** Kas masuk manual bertanda pendapatan lain ikut menambah laba bersih bulan itu. */
+  cashMutations?: CashMutation[];
   selectedMonth?: string;
   onSelectMonth?: (month: string) => void;
 }
@@ -60,6 +62,7 @@ const MONTH_NAMES_ID = [
 export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
   orders,
   biayaOperasional,
+  cashMutations = [],
   selectedMonth,
   onSelectMonth,
 }) => {
@@ -77,6 +80,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
         hpp: number;
         adminFee: number;
         opex: number;
+        otherIncome: number;
         orderCount: number;
       }
     > = {};
@@ -93,6 +97,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
           hpp: 0,
           adminFee: 0,
           opex: 0,
+          otherIncome: 0,
           orderCount: 0,
         };
       }
@@ -114,10 +119,19 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
           hpp: 0,
           adminFee: 0,
           opex: 0,
+          otherIncome: 0,
           orderCount: 0,
         };
       }
       monthMap[m].opex += b.jumlah || 0;
+    });
+
+    // Pendapatan lain dari kas manual
+    cashMutations.forEach((mut) => {
+      if (mut.pos !== 'pendapatan_lain' || !mut.tanggal || mut.tanggal.length < 7) return;
+      const m = mut.tanggal.substring(0, 7);
+      if (!monthMap[m]) return;
+      monthMap[m].otherIncome += mut.jumlah || 0;
     });
 
     // Sort months chronologically
@@ -127,7 +141,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
       const data = monthMap[m];
       const pendapatan = Math.max(0, data.grossSales - data.diskon);
       const labaKotor = pendapatan - data.hpp - data.adminFee;
-      const labaBersih = labaKotor - data.opex;
+      const labaBersih = labaKotor - data.opex + data.otherIncome;
       const marginBersih = pendapatan > 0 ? Number(((labaBersih / pendapatan) * 100).toFixed(1)) : 0;
       const marginKotor = pendapatan > 0 ? Number(((labaKotor / pendapatan) * 100).toFixed(1)) : 0;
       const hppRatio = pendapatan > 0 ? Number(((data.hpp / pendapatan) * 100).toFixed(1)) : 0;
@@ -156,7 +170,7 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
         orderCount: data.orderCount,
       };
     });
-  }, [orders, biayaOperasional]);
+  }, [orders, biayaOperasional, cashMutations]);
 
   // Filter based on selected time range
   const filteredData = useMemo(() => {

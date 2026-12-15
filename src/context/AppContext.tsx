@@ -8,6 +8,7 @@ import { ListSnapshot, mergeList, mergeValue } from '../services/threeWayMerge';
 import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
 import { repairMissingHpp } from '../services/hppRepair';
+import { CashEntry, applyCashEntries, opexEditEntries } from '../services/cashLedger';
 
 /** Selang cek perubahan data di server (ms) selama tab terlihat. */
 const POLL_INTERVAL_MS = 5000;
@@ -35,6 +36,7 @@ import {
   OrderStatus,
   CashAccount,
   CashMutation,
+  CashPos,
   StockOpnameSession,
   StockOpnameItem,
   BankReconciliationSession,
@@ -216,6 +218,7 @@ interface AppContextType {
     deskripsi: string;
     referensi?: string;
     tanggal?: string;
+    pos?: CashPos;
   }) => void;
   transferCashAccount: (data: {
     fromAccountId: string;
@@ -1318,6 +1321,30 @@ export const AppProvider: React.FC<{
   }, [stockSummaryMemo, stockMovements]);
 
   // Add Order (< 60s input workflow)
+  /**
+   * Bukukan gerakan kas dari saldo terbaru (ref), lalu simpan. Aman dipanggil beberapa kali berturut-turut
+   * dalam satu aksi: tiap gerakan melihat hasil gerakan sebelumnya, jadi saldo tidak saling menimpa.
+   */
+  const postCashEntries = (entries: (Omit<CashEntry, 'tanggal' | 'waktu' | 'dicatatOleh'> & { tanggal?: string })[]): CashMutation[] => {
+    const now = new Date();
+    const result = applyCashEntries(
+      cashAccountsRef.current,
+      entries.map((e) => ({
+        ...e,
+        tanggal: e.tanggal || now.toISOString().split('T')[0],
+        waktu: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        dicatatOleh: currentUser.name,
+      }))
+    );
+    if (result.mutations.length === 0) return [];
+    const nextMutations = [...[...result.mutations].reverse(), ...cashMutationsRef.current];
+    cashAccountsRef.current = result.accounts;
+    cashMutationsRef.current = nextMutations;
+    setCashAccounts(result.accounts);
+    setCashMutations(nextMutations);
+    return result.mutations;
+  };
+
   const addOrder = useCallback(
     async (orderData: {
       channel: Order['channel'];
@@ -1808,30 +1835,16 @@ export const AppProvider: React.FC<{
     }
 
     if (accToCredit) {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      const newSaldo = accToCredit.saldo + amount;
-
-      setCashAccounts((prev) =>
-        prev.map((acc) => (acc.id === accToCredit!.id ? { ...acc, saldo: newSaldo } : acc))
-      );
-
-      const newMutation: CashMutation = {
-        id: `mut-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
-        tanggal: todayStr,
-        waktu: nowTime,
-        accountId: accToCredit.id,
-        accountNama: accToCredit.nama,
-        tipe: 'masuk',
-        jumlah: amount,
-        kategori: 'Pelunasan Piutang',
-        deskripsi: `Pelunasan piutang order #${targetOrderNo} via ${method}`,
-        referensi: `Order #${targetOrderNo}`,
-        saldoSetelah: newSaldo,
-        dicatatOleh: currentUser.name,
-      };
-
-      setCashMutations((prev) => [newMutation, ...prev]);
+      postCashEntries([
+        {
+          accountId: accToCredit.id,
+          tipe: 'masuk',
+          jumlah: amount,
+          kategori: 'Pelunasan Piutang',
+          deskripsi: `Pelunasan piutang order #${targetOrderNo} via ${method}`,
+          referensi: `Order #${targetOrderNo}`,
+        },
+      ]);
     }
 
     logAudit('Keuangan', 'Penerimaan Pembayaran', `Pembayaran Rp ${amount.toLocaleString('id-ID')} via ${method} untuk order ${targetOrderNo}`);
@@ -2232,26 +2245,17 @@ export const AppProvider: React.FC<{
     if (terbayar > 0) {
       const targetAcc = cashAccounts.find((a) => a.isDefault) || cashAccounts[0];
       if (targetAcc) {
-        const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        const newSaldo = targetAcc.saldo + terbayar;
-        setCashAccounts((prev) =>
-          prev.map((acc) => (acc.id === targetAcc.id ? { ...acc, saldo: newSaldo } : acc))
-        );
-        const newMutation: CashMutation = {
-          id: `mut-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
-          tanggal: todayStr,
-          waktu: nowTime,
-          accountId: targetAcc.id,
-          accountNama: targetAcc.nama,
-          tipe: 'masuk',
-          jumlah: terbayar,
-          kategori: 'Laporan Konsinyasi Reseller',
-          deskripsi: `Penerimaan setor laku konsinyasi ${reseller.nama} (${noLaporan})`,
-          referensi: noLaporan,
-          saldoSetelah: newSaldo,
-          dicatatOleh: currentUser.name,
-        };
-        setCashMutations((prev) => [newMutation, ...prev]);
+        postCashEntries([
+          {
+            accountId: targetAcc.id,
+            tipe: 'masuk',
+            jumlah: terbayar,
+            kategori: 'Laporan Konsinyasi Reseller',
+            deskripsi: `Penerimaan setor laku konsinyasi ${reseller.nama} (${noLaporan})`,
+            referensi: noLaporan,
+            tanggal: todayStr,
+          },
+        ]);
       }
     }
 
@@ -2369,30 +2373,16 @@ export const AppProvider: React.FC<{
     }
 
     if (accToCredit) {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      const newSaldo = accToCredit.saldo + jumlah;
-
-      setCashAccounts((prev) =>
-        prev.map((acc) => (acc.id === accToCredit!.id ? { ...acc, saldo: newSaldo } : acc))
-      );
-
-      const newMutation: CashMutation = {
-        id: `mut-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
-        tanggal: todayStr,
-        waktu: nowTime,
-        accountId: accToCredit.id,
-        accountNama: accToCredit.nama,
-        tipe: 'masuk',
-        jumlah: jumlah,
-        kategori: 'Setoran Reseller',
-        deskripsi: `Setoran reseller ${reseller.nama} via ${metode}${catatan ? ` (${catatan})` : ''}`,
-        referensi: `Reseller: ${reseller.nama}`,
-        saldoSetelah: newSaldo,
-        dicatatOleh: currentUser.name,
-      };
-
-      setCashMutations((prev) => [newMutation, ...prev]);
+      postCashEntries([
+        {
+          accountId: accToCredit.id,
+          tipe: 'masuk',
+          jumlah,
+          kategori: 'Setoran Reseller',
+          deskripsi: `Setoran reseller ${reseller.nama} via ${metode}${catatan ? ` (${catatan})` : ''}`,
+          referensi: `Reseller: ${reseller.nama}`,
+        },
+      ]);
     }
 
     logAudit('Keuangan', 'Setoran Reseller', `Setoran Rp ${jumlah.toLocaleString('id-ID')} via ${metode} dari ${reseller.nama} ${catatan ? `(${catatan})` : ''}`);
@@ -2554,28 +2544,17 @@ export const AppProvider: React.FC<{
     // If initial payment was made from cash account, deduct cash balance
     if (jumlahTerbayar > 0 && accObj) {
       const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      const newSaldo = accObj.saldo - jumlahTerbayar;
-
-      setCashAccounts((prev) =>
-        prev.map((acc) => (acc.id === accObj!.id ? { ...acc, saldo: newSaldo } : acc))
-      );
-
-      const newMutation: CashMutation = {
-        id: `mut-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
-        tanggal: todayStr,
-        waktu: nowTime,
-        accountId: accObj.id,
-        accountNama: accObj.nama,
-        tipe: 'keluar',
-        jumlah: jumlahTerbayar,
-        kategori: 'Pembelian Bahan & Kaos / Vendor',
-        deskripsi: `Pembayaran ${statusBayar === 'lunas' ? 'Lunas' : 'DP'} ${noPO} ke ${vendor.nama}`,
-        referensi: noPO,
-        saldoSetelah: newSaldo,
-        dicatatOleh: currentUser.name,
-      };
-
-      setCashMutations((prev) => [newMutation, ...prev]);
+      postCashEntries([
+        {
+          accountId: accObj.id,
+          tipe: 'keluar',
+          jumlah: jumlahTerbayar,
+          kategori: 'Pembelian Bahan & Kaos / Vendor',
+          deskripsi: `Pembayaran ${statusBayar === 'lunas' ? 'Lunas' : 'DP'} ${noPO} ke ${vendor.nama}`,
+          referensi: noPO,
+          tanggal: todayStr,
+        },
+      ]);
 
       // Otomatisasi Penjurnalan Akuntansi untuk Uang Muka / Pembayaran Awal PO
       const journalNo = `JU-${todayStr.replace(/-/g, '').substring(0, 6)}-${String(journalEntries.length + 1).padStart(4, '0')}`;
@@ -2822,29 +2801,18 @@ export const AppProvider: React.FC<{
       })
     );
 
-    // Deduct cash account
-    const newSaldo = acc.saldo - paymentData.jumlahBayar;
-    setCashAccounts((prev) =>
-      prev.map((a) => (a.id === acc.id ? { ...a, saldo: newSaldo } : a))
-    );
-
-    // Record cash mutation
-    const newMutation: CashMutation = {
-      id: `mut-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
-      tanggal: todayStr,
-      waktu: nowTime,
-      accountId: acc.id,
-      accountNama: acc.nama,
-      tipe: 'keluar',
-      jumlah: paymentData.jumlahBayar,
-      kategori: 'Pembelian Bahan & Kaos / Vendor',
-      deskripsi: `Pelunasan/Pembayaran PO #${po.noPO} ke ${po.vendorNama}${paymentData.catatan ? ` (${paymentData.catatan})` : ''}`,
-      referensi: po.noPO,
-      saldoSetelah: newSaldo,
-      dicatatOleh: currentUser.name,
-    };
-
-    setCashMutations((prev) => [newMutation, ...prev]);
+    // Potong saldo & catat mutasi kas keluar
+    postCashEntries([
+      {
+        accountId: acc.id,
+        tipe: 'keluar',
+        jumlah: paymentData.jumlahBayar,
+        kategori: 'Pembelian Bahan & Kaos / Vendor',
+        deskripsi: `Pelunasan/Pembayaran PO #${po.noPO} ke ${po.vendorNama}${paymentData.catatan ? ` (${paymentData.catatan})` : ''}`,
+        referensi: po.noPO,
+        tanggal: todayStr,
+      },
+    ]);
 
     // Otomatisasi Penjurnalan Akuntansi (Double-Entry Bookkeeping):
     // Mendebit akun 'Utang Dagang' (mengurangi kewajiban) & Mengkredit akun 'Kas/Bank' (mengurangi kas)
@@ -2975,31 +2943,23 @@ export const AppProvider: React.FC<{
 
     const oldAccId = existing.accountId;
     const oldAmount = existing.jumlah;
-    const newAccId = updates.accountId !== undefined ? updates.accountId : oldAccId;
+    // '' = sengaja tanpa akun kas; undefined = akun tidak diubah
+    const newAccId = updates.accountId !== undefined ? updates.accountId || undefined : oldAccId;
     const newAmount = updates.jumlah !== undefined ? updates.jumlah : oldAmount;
     const newCategory = updates.kategori !== undefined ? updates.kategori : existing.kategori;
     const newDesc = updates.deskripsi !== undefined ? updates.deskripsi : existing.deskripsi;
     const newAccountName = newAccId ? cashAccounts.find((a) => a.id === newAccId)?.nama : undefined;
 
-    // Adjust cash account balances if amount or account changed
-    if (oldAccId !== newAccId || oldAmount !== newAmount) {
-      // 1. Restore old amount to old account
-      if (oldAccId) {
-        setCashAccounts((prev) =>
-          prev.map((a) => (a.id === oldAccId ? { ...a, saldo: a.saldo + oldAmount } : a))
-        );
-      }
-      // 2. Deduct new amount from new account
-      if (newAccId) {
-        setCashAccounts((prev) =>
-          prev.map((a) =>
-            a.id === newAccId
-              ? { ...a, saldo: (oldAccId === newAccId ? a.saldo + oldAmount : a.saldo) - newAmount }
-              : a
-          )
-        );
-      }
-    }
+    // Nominal/akun berubah: koreksi saldo lewat mutasi supaya buku kas tetap cocok dengan saldo akun
+    const corrections = opexEditEntries({ accountId: oldAccId, jumlah: oldAmount }, { accountId: newAccId, jumlah: newAmount });
+    postCashEntries(
+      corrections.map((c) => ({
+        ...c,
+        kategori: 'Koreksi Edit Biaya',
+        deskripsi: `Koreksi edit biaya OPEX ${newCategory}: Rp ${oldAmount.toLocaleString('id-ID')} → Rp ${newAmount.toLocaleString('id-ID')} (${newDesc})`,
+        referensi: `OPEX #${id}`,
+      }))
+    );
 
     setBiayaOperasional((prev) =>
       prev.map((b) =>
@@ -3025,30 +2985,16 @@ export const AppProvider: React.FC<{
     const item = biayaOperasional.find((b) => b.id === id);
     if (item && item.accountId) {
       // Pulihkan saldo kas jika sebelumnya dipotong dari kas/bank
-      const acc = cashAccounts.find((a) => a.id === item.accountId);
-      if (acc) {
-        const restoredSaldo = acc.saldo + item.jumlah;
-        setCashAccounts((prev) =>
-          prev.map((a) => (a.id === acc.id ? { ...a, saldo: restoredSaldo } : a))
-        );
-        const todayStr = new Date().toISOString().split('T')[0];
-        const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        const restoreMutation: CashMutation = {
-          id: `mut-${Date.now()}-del-bo`,
-          tanggal: todayStr,
-          waktu: nowTime,
-          accountId: acc.id,
-          accountNama: acc.nama,
+      postCashEntries([
+        {
+          accountId: item.accountId,
           tipe: 'masuk',
           jumlah: item.jumlah,
           kategori: 'Koreksi Pembatalan Biaya',
           deskripsi: `Koreksi pembatalan biaya OPEX: ${item.kategori} (${item.deskripsi})`,
           referensi: `Batal #${item.id}`,
-          saldoSetelah: restoredSaldo,
-          dicatatOleh: currentUser.name,
-        };
-        setCashMutations((prev) => [restoreMutation, ...prev]);
-      }
+        },
+      ]);
     }
     setBiayaOperasional((prev) => prev.filter((b) => b.id !== id));
     logAudit('Keuangan', 'Hapus Biaya Operasional', `Biaya ${item?.kategori || id} senilai Rp ${item?.jumlah?.toLocaleString('id-ID') || 0} dihapus.`);
@@ -3061,39 +3007,31 @@ export const AppProvider: React.FC<{
 
   // Kas & Bank Action Methods
   const addCashAccount = (accountData: Omit<CashAccount, 'id' | 'saldo'> & { saldoAwal: number }): CashAccount => {
-    const newAccount: CashAccount = {
-      ...accountData,
-      id: `acc-${Date.now()}`,
-      saldo: accountData.saldoAwal,
-    };
+    const saldoAwal = accountData.saldoAwal;
+    const newAccount: CashAccount = { ...accountData, id: `acc-${Date.now()}`, saldo: 0 };
+    const nextAccounts = [...cashAccountsRef.current, newAccount];
+    cashAccountsRef.current = nextAccounts;
+    setCashAccounts(nextAccounts);
 
-    setCashAccounts((prev) => [...prev, newAccount]);
-
-    if (accountData.saldoAwal > 0) {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      const initMutation: CashMutation = {
-        id: `mut-${Date.now()}-init`,
-        tanggal: todayStr,
-        waktu: nowTime,
-        accountId: newAccount.id,
-        accountNama: newAccount.nama,
-        tipe: 'masuk',
-        jumlah: accountData.saldoAwal,
-        kategori: 'Saldo Awal',
-        deskripsi: `Saldo awal akun ${newAccount.nama}`,
-        saldoSetelah: accountData.saldoAwal,
-        dicatatOleh: currentUser.name,
-      };
-      setCashMutations((prev) => [initMutation, ...prev]);
+    // Saldo awal masuk lewat mutasi, jadi buku kas langsung cocok dengan saldo akun
+    if (saldoAwal > 0) {
+      postCashEntries([
+        {
+          accountId: newAccount.id,
+          tipe: 'masuk',
+          jumlah: saldoAwal,
+          kategori: 'Saldo Awal',
+          deskripsi: `Saldo awal akun ${newAccount.nama}`,
+        },
+      ]);
     }
 
     logAudit(
       'Keuangan',
       'Tambah Akun Kas/Bank',
-      `Akun baru ${newAccount.nama} (${newAccount.tipe.toUpperCase()}) saldo awal Rp ${accountData.saldoAwal.toLocaleString('id-ID')}`
+      `Akun baru ${newAccount.nama} (${newAccount.tipe.toUpperCase()}) saldo awal Rp ${saldoAwal.toLocaleString('id-ID')}`
     );
-    return newAccount;
+    return { ...newAccount, saldo: saldoAwal > 0 ? saldoAwal : 0 };
   };
 
   const updateCashAccount = (id: string, updates: Partial<CashAccount>) => {
@@ -3126,39 +3064,14 @@ export const AppProvider: React.FC<{
     deskripsi: string;
     referensi?: string;
     tanggal?: string;
+    pos?: CashPos;
   }) => {
-    const targetAccount = cashAccounts.find((a) => a.id === data.accountId);
-    if (!targetAccount) return;
-
-    const todayStr = data.tanggal || new Date().toISOString().split('T')[0];
-    const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    const diff = data.tipe === 'masuk' ? data.jumlah : -data.jumlah;
-    const newSaldo = targetAccount.saldo + diff;
-
-    setCashAccounts((prev) =>
-      prev.map((acc) => (acc.id === data.accountId ? { ...acc, saldo: newSaldo } : acc))
-    );
-
-    const newMutation: CashMutation = {
-      id: `mut-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
-      tanggal: todayStr,
-      waktu: nowTime,
-      accountId: targetAccount.id,
-      accountNama: targetAccount.nama,
-      tipe: data.tipe,
-      jumlah: data.jumlah,
-      kategori: data.kategori,
-      deskripsi: data.deskripsi,
-      referensi: data.referensi,
-      saldoSetelah: newSaldo,
-      dicatatOleh: currentUser.name,
-    };
-
-    setCashMutations((prev) => [newMutation, ...prev]);
+    const [mutation] = postCashEntries([data]);
+    if (!mutation) return;
     logAudit(
       'Keuangan',
       data.tipe === 'masuk' ? 'Kas Masuk' : 'Kas Keluar',
-      `[${targetAccount.nama}] ${data.kategori}: Rp ${data.jumlah.toLocaleString('id-ID')} (${data.deskripsi})`
+      `[${mutation.accountNama}] ${data.kategori}: Rp ${data.jumlah.toLocaleString('id-ID')} (${data.deskripsi})`
     );
   };
 
@@ -3172,8 +3085,8 @@ export const AppProvider: React.FC<{
     if (data.fromAccountId === data.toAccountId) {
       return { success: false, error: 'Akun sumber dan akun tujuan tidak boleh sama.' };
     }
-    const fromAcc = cashAccounts.find((a) => a.id === data.fromAccountId);
-    const toAcc = cashAccounts.find((a) => a.id === data.toAccountId);
+    const fromAcc = cashAccountsRef.current.find((a) => a.id === data.fromAccountId);
+    const toAcc = cashAccountsRef.current.find((a) => a.id === data.toAccountId);
     if (!fromAcc || !toAcc) {
       return { success: false, error: 'Akun kas/bank tidak ditemukan.' };
     }
@@ -3181,54 +3094,28 @@ export const AppProvider: React.FC<{
       return { success: false, error: 'Nominal transfer harus lebih besar dari 0.' };
     }
 
-    const todayStr = data.tanggal || new Date().toISOString().split('T')[0];
-    const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-
-    const newFromSaldo = fromAcc.saldo - data.jumlah;
-    const newToSaldo = toAcc.saldo + data.jumlah;
-
-    setCashAccounts((prev) =>
-      prev.map((acc) => {
-        if (acc.id === fromAcc.id) return { ...acc, saldo: newFromSaldo };
-        if (acc.id === toAcc.id) return { ...acc, saldo: newToSaldo };
-        return acc;
-      })
-    );
-
     const desc = data.deskripsi || `Pindah saldo dari ${fromAcc.nama} ke ${toAcc.nama}`;
+    const [outMutation, inMutation] = postCashEntries([
+      { accountId: fromAcc.id, tipe: 'keluar', jumlah: data.jumlah, kategori: 'Pindah Saldo Keluar', deskripsi: desc, tanggal: data.tanggal },
+      {
+        accountId: toAcc.id,
+        tipe: 'masuk',
+        jumlah: data.jumlah,
+        kategori: 'Pindah Saldo Masuk',
+        deskripsi: `Terima pindah saldo dari ${fromAcc.nama} (${desc})`,
+        referensi: fromAcc.nama,
+        tanggal: data.tanggal,
+      },
+    ]);
 
-    const outMutation: CashMutation = {
-      id: `mut-${Date.now()}-out`,
-      tanggal: todayStr,
-      waktu: nowTime,
-      accountId: fromAcc.id,
-      accountNama: fromAcc.nama,
-      tipe: 'transfer',
-      jumlah: data.jumlah,
-      kategori: 'Pindah Saldo Keluar',
-      deskripsi: desc,
-      targetAccountId: toAcc.id,
-      targetAccountNama: toAcc.nama,
-      saldoSetelah: newFromSaldo,
-      dicatatOleh: currentUser.name,
-    };
+    // Mutasi keluar tetap bertipe 'transfer' (tampilan & rekonsiliasi membacanya begitu)
+    const nextMutations = cashMutationsRef.current.map((m) =>
+      m.id === outMutation.id ? { ...m, tipe: 'transfer' as const, targetAccountId: toAcc.id, targetAccountNama: toAcc.nama } : m
+    );
+    cashMutationsRef.current = nextMutations;
+    setCashMutations(nextMutations);
+    void inMutation;
 
-    const inMutation: CashMutation = {
-      id: `mut-${Date.now()}-in`,
-      tanggal: todayStr,
-      waktu: nowTime,
-      accountId: toAcc.id,
-      accountNama: toAcc.nama,
-      tipe: 'masuk',
-      jumlah: data.jumlah,
-      kategori: 'Pindah Saldo Masuk',
-      deskripsi: `Terima pindah saldo dari ${fromAcc.nama} (${desc})`,
-      referensi: fromAcc.nama,
-      saldoSetelah: newToSaldo,
-      dicatatOleh: currentUser.name,
-    };
-
-    setCashMutations((prev) => [outMutation, inMutation, ...prev]);
     logAudit(
       'Keuangan',
       'Pindah Saldo Kas & Bank',

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { applyCashEntries, cashPosTotal, currentPeriodProfit, manualCashCategory, opexEditEntries } from './cashLedger';
+
+const account = (id: string, saldo: number) => ({ id, nama: id.toUpperCase(), tipe: 'bank' as const, saldo });
+const entry = (accountId: string, tipe: 'masuk' | 'keluar', jumlah: number) => ({
+  accountId,
+  tipe,
+  jumlah,
+  kategori: 'Uji',
+  deskripsi: 'uji',
+  tanggal: '2026-12-15',
+  waktu: '10:00',
+  dicatatOleh: 'Owner',
+});
+
+describe('applyCashEntries', () => {
+  it('chains several movements on one account so none overwrites another', () => {
+    const result = applyCashEntries([account('bsi', 1000), account('kas', 50)], [entry('bsi', 'masuk', 500), entry('bsi', 'keluar', 30), entry('bsi', 'keluar', 20)]);
+    expect(result.accounts.find((a) => a.id === 'bsi')?.saldo).toBe(1450);
+    expect(result.accounts.find((a) => a.id === 'kas')?.saldo).toBe(50);
+    expect(result.mutations.map((m) => m.saldoSetelah)).toEqual([1500, 1470, 1450]);
+    expect(new Set(result.mutations.map((m) => m.id)).size).toBe(3);
+  });
+
+  it('skips entries for unknown accounts or non-positive amounts', () => {
+    const accounts = [account('bsi', 1000)];
+    const result = applyCashEntries(accounts, [entry('hilang', 'masuk', 500), entry('bsi', 'keluar', 0)]);
+    expect(result.mutations).toEqual([]);
+    expect(result.accounts).toBe(accounts);
+  });
+
+  it('keeps the profit-and-loss position on the mutation', () => {
+    const result = applyCashEntries([account('bsi', 0)], [{ ...entry('bsi', 'masuk', 100), pos: 'modal' as const }]);
+    expect(result.mutations[0].pos).toBe('modal');
+  });
+});
+
+describe('opexEditEntries', () => {
+  it('records only the difference when the account stays the same', () => {
+    expect(opexEditEntries({ accountId: 'bsi', jumlah: 100 }, { accountId: 'bsi', jumlah: 150 })).toEqual([{ accountId: 'bsi', tipe: 'keluar', jumlah: 50 }]);
+    expect(opexEditEntries({ accountId: 'bsi', jumlah: 150 }, { accountId: 'bsi', jumlah: 100 })).toEqual([{ accountId: 'bsi', tipe: 'masuk', jumlah: 50 }]);
+    expect(opexEditEntries({ accountId: 'bsi', jumlah: 100 }, { accountId: 'bsi', jumlah: 100 })).toEqual([]);
+  });
+
+  it('returns the old amount and takes the new one when the account changes', () => {
+    expect(opexEditEntries({ accountId: 'bsi', jumlah: 100 }, { accountId: 'kas', jumlah: 120 })).toEqual([
+      { accountId: 'bsi', tipe: 'masuk', jumlah: 100 },
+      { accountId: 'kas', tipe: 'keluar', jumlah: 120 },
+    ]);
+    expect(opexEditEntries({ jumlah: 100 }, { accountId: 'kas', jumlah: 100 })).toEqual([{ accountId: 'kas', tipe: 'keluar', jumlah: 100 }]);
+    expect(opexEditEntries({ accountId: 'bsi', jumlah: 100 }, { jumlah: 100 })).toEqual([{ accountId: 'bsi', tipe: 'masuk', jumlah: 100 }]);
+  });
+});
+
+describe('manualCashCategory', () => {
+  it('classifies every manual category, and expenses become OPEX', () => {
+    expect(manualCashCategory('Pendapatan Lain-lain')?.pos).toBe('pendapatan_lain');
+    expect(manualCashCategory('Setoran Modal / Investor')?.pos).toBe('modal');
+    expect(manualCashCategory('Prive / Ambil Pribadi Owner')?.pos).toBe('prive');
+    expect(manualCashCategory('Transport / BBM / Parkir')?.pos).toBe('beban');
+    expect(manualCashCategory('Penjualan Tunai / COD')).toBeUndefined();
+  });
+});
+
+describe('cashPosTotal', () => {
+  const m = (pos: string | undefined, tanggal: string, jumlah: number) => ({ pos, tanggal, jumlah, tipe: 'masuk' });
+  it('sums one position within an inclusive date range', () => {
+    const mutations = [m('pendapatan_lain', '2026-11-30', 10), m('pendapatan_lain', '2026-12-01', 20), m('modal', '2026-12-02', 40), m(undefined, '2026-12-03', 80), m('pendapatan_lain', '2026-12-31', 5)];
+    expect(cashPosTotal(mutations, 'pendapatan_lain', { start: '2026-12-01', end: '2026-12-31' })).toBe(25);
+    expect(cashPosTotal(mutations, 'pendapatan_lain', {})).toBe(35);
+    expect(cashPosTotal(mutations, 'modal', { end: '2026-12-01' })).toBe(0);
+  });
+});
+
+describe('currentPeriodProfit', () => {
+  const order = (tanggal: string, statusOrder = 'selesai') => ({ tanggal, statusOrder, totalTagihan: 1100, ongkir: 100, totalHpp: 600, adminFeeAmount: 50 });
+  const orders = [order('2026-11-19'), order('2026-11-20'), order('2026-12-01', 'batal')];
+  const opex = [{ tanggal: '2026-11-19', jumlah: 70 }, { tanggal: '2026-11-21', jumlah: 30 }];
+  const mutations = [{ pos: 'pendapatan_lain', tanggal: '2026-11-25', jumlah: 15, tipe: 'masuk' }];
+
+  it('counts sales, costs and other income from the opening date onward', () => {
+    expect(currentPeriodProfit(orders, opex, mutations, '2026-11-20')).toBe(1000 - 600 - 50 - 30 + 15);
+  });
+
+  it('counts everything when no opening date is set', () => {
+    expect(currentPeriodProfit(orders, opex, mutations)).toBe(2 * (1000 - 600 - 50) - 100 + 15);
+  });
+});

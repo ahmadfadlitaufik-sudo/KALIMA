@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { sortNewestFirst } from '../services/financeLedger';
 import { accountDeletionBlocker } from '../services/financeChecks';
 import { askConfirm, showNotice } from '../services/dialogStore';
+import { MANUAL_CASH_CATEGORIES, manualCashCategory } from '../services/cashLedger';
 import {
   Wallet,
   Building2,
@@ -45,6 +46,7 @@ export const CashBankSection: React.FC = () => {
     updateCashAccount,
     deleteCashAccount,
     recordCashTransaction,
+    addBiayaOperasional,
     transferCashAccount,
     isOwner,
   } = useApp();
@@ -87,7 +89,7 @@ export const CashBankSection: React.FC = () => {
   const [trxType, setTrxType] = useState<'masuk' | 'keluar'>('masuk');
   const [trxAccountId, setTrxAccountId] = useState<string>('');
   const [trxJumlah, setTrxJumlah] = useState<number>(0);
-  const [trxKategori, setTrxKategori] = useState<string>('Penjualan Tunai / COD');
+  const [trxKategori, setTrxKategori] = useState<string>(MANUAL_CASH_CATEGORIES.masuk[0].value);
   const [trxDeskripsi, setTrxDeskripsi] = useState<string>('');
   const [trxReferensi, setTrxReferensi] = useState<string>('');
   const [trxTanggal, setTrxTanggal] = useState<string>(
@@ -257,7 +259,7 @@ export const CashBankSection: React.FC = () => {
     setTrxType(type);
     setTrxAccountId(accountId || (cashAccounts[0]?.id ?? ''));
     setTrxJumlah(0);
-    setTrxKategori(type === 'masuk' ? 'Penjualan Tunai / COD' : 'Operasional Harian');
+    setTrxKategori(MANUAL_CASH_CATEGORIES[type][0].value);
     setTrxDeskripsi('');
     setTrxReferensi('');
     setTrxTanggal(new Date().toISOString().split('T')[0]);
@@ -269,15 +271,29 @@ export const CashBankSection: React.FC = () => {
     e.preventDefault();
     if (!trxAccountId || trxJumlah <= 0) return;
 
-    recordCashTransaction({
-      accountId: trxAccountId,
-      tipe: trxType,
-      jumlah: trxJumlah,
-      kategori: trxKategori,
-      deskripsi: trxDeskripsi.trim() || trxKategori,
-      referensi: trxReferensi.trim() || undefined,
-      tanggal: trxTanggal,
-    });
+    const deskripsi = trxDeskripsi.trim() || trxKategori;
+    const category = manualCashCategory(trxKategori);
+    if (category?.pos === 'beban') {
+      // Kas keluar untuk biaya = biaya OPEX: masuk laba rugi dan buku kas sekaligus, tidak tercatat dobel
+      addBiayaOperasional({
+        tanggal: trxTanggal,
+        kategori: trxKategori,
+        deskripsi: trxReferensi.trim() ? `${deskripsi} (Ref: ${trxReferensi.trim()})` : deskripsi,
+        jumlah: trxJumlah,
+        accountId: trxAccountId,
+      });
+    } else {
+      recordCashTransaction({
+        accountId: trxAccountId,
+        tipe: trxType,
+        jumlah: trxJumlah,
+        kategori: trxKategori,
+        deskripsi,
+        referensi: trxReferensi.trim() || undefined,
+        tanggal: trxTanggal,
+        pos: category?.pos,
+      });
+    }
 
     setIsTransactionModalOpen(false);
   };
@@ -1259,24 +1275,11 @@ export const CashBankSection: React.FC = () => {
                     onChange={(e) => setTrxKategori(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white"
                   >
-                    {trxType === 'masuk' ? (
-                      <>
-                        <option value="Penjualan Tunai / COD">Penjualan Tunai / COD</option>
-                        <option value="Setoran Modal / Investor">Setoran Modal / Investor</option>
-                        <option value="Pendapatan Jasa / Lain-lain">Pendapatan Lain-lain</option>
-                        <option value="Penerimaan Piutang">Penerimaan Piutang</option>
-                        <option value="Pengembalian Dana / Refund">Pengembalian Dana</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="Operasional Harian">Operasional Harian Toko</option>
-                        <option value="Transport / BBM / Parkir">Transport / BBM / Logistik</option>
-                        <option value="Konsumsi & Pantry Tim">Konsumsi & Pantry Tim</option>
-                        <option value="Biaya Admin Bank / Pajak">Biaya Admin Bank / Transfer</option>
-                        <option value="Perlengkapan Toko">Perlengkapan Toko / Kasir</option>
-                        <option value="Pengeluaran Lain-lain">Pengeluaran Lain-lain</option>
-                      </>
-                    )}
+                    {MANUAL_CASH_CATEGORIES[trxType].map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.value}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -1290,6 +1293,14 @@ export const CashBankSection: React.FC = () => {
                   />
                 </div>
               </div>
+
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {trxType === 'masuk'
+                  ? 'Penjualan dan pelunasan piutang dicatat lewat Order dan tab Piutang, bukan di sini, supaya stok, piutang, dan laba ikut benar.'
+                  : manualCashCategory(trxKategori)?.pos === 'prive'
+                    ? 'Prive mengurangi modal pemilik di neraca, tidak masuk laba rugi.'
+                    : 'Pengeluaran ini otomatis tercatat sebagai biaya operasional (OPEX) dan masuk laba rugi.'}
+              </p>
 
               <div>
                 <label className="block text-slate-400 mb-1 font-semibold">
