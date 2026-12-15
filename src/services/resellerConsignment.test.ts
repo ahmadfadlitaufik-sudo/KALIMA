@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consignmentPrice, consignmentPeriodLabel, resellerReceivable, resellerStockSummary } from './resellerConsignment';
+import { consignmentPrice, consignmentPeriodLabel, resellerReceivable, renameResellerLocation, resellerStockSummary, returTitipMovements } from './resellerConsignment';
 
 describe('consignmentPrice', () => {
   it('applies the partner discount to the retail price', () => {
@@ -39,5 +39,39 @@ describe('resellerReceivable', () => {
 describe('consignmentPeriodLabel', () => {
   it('names the month in Indonesian', () => {
     expect(consignmentPeriodLabel(new Date(2026, 10, 18))).toBe('November 2026');
+  });
+});
+
+describe('returTitipMovements', () => {
+  const movements = returTitipMovements(
+    'Toko A',
+    [
+      { sku: 'K1', qty: 3, kondisi: 'baik_ke_gudang' },
+      { sku: 'K2', qty: 2, kondisi: 'rusak_ke_reject' },
+    ],
+    { alasan: 'retur', tanggal: '2026-12-15', recordedBy: 'Owner', idPrefix: 'x' },
+  );
+  const stockAt = (sku: string, lokasi: string) => movements.filter((m) => m.sku === sku && m.lokasi === lokasi).reduce((sum, m) => sum + m.qty, 0);
+
+  it('moves good items from the partner back to the warehouse', () => {
+    expect(stockAt('K1', 'Reseller: Toko A')).toBe(-3);
+    expect(stockAt('K1', 'Gudang Utama')).toBe(3);
+  });
+
+  it('takes damaged items off the partner as reject without touching warehouse stock', () => {
+    expect(stockAt('K2', 'Reseller: Toko A')).toBe(-2);
+    expect(stockAt('K2', 'Gudang Utama')).toBe(0);
+    expect(movements.filter((m) => m.sku === 'K2').map((m) => m.tipe)).toEqual(['reject']);
+  });
+});
+
+describe('renameResellerLocation', () => {
+  it('moves consignment stock to the new partner name and leaves other locations alone', () => {
+    const movements = [
+      { id: 'a', lokasi: 'Reseller: Toko A', qty: 5 },
+      { id: 'b', lokasi: 'Gudang Utama', qty: -5 },
+      { id: 'c', lokasi: 'Reseller: Toko AB', qty: 2 },
+    ];
+    expect(renameResellerLocation(movements, 'Toko A', 'Toko Baru').map((m) => m.lokasi)).toEqual(['Reseller: Toko Baru', 'Gudang Utama', 'Reseller: Toko AB']);
   });
 });

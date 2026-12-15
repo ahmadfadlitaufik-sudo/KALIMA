@@ -244,3 +244,10 @@ export const pickPaymentAccount = <A extends { id: string; nama: string; tipe: s
             : undefined;
   return matched ?? accounts.find((a) => a.isDefault) ?? accounts[0];
 };
+
+/** Perubahan "sudah dibayar" saat order diedit, sebagai satu gerakan kas untuk selisihnya; null bila tidak berubah. */
+export const paymentCorrection = (lama: number, baru: number): { tipe: 'masuk' | 'keluar'; jumlah: number } | null => {
+  const selisih = (baru || 0) - (lama || 0);
+  if (selisih === 0) return null;
+  return { tipe: selisih > 0 ? 'masuk' : 'keluar', jumlah: Math.abs(selisih) };
+};

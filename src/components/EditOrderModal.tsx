@@ -30,7 +30,7 @@ export const EditOrderModal = React.memo<EditOrderModalProps>(function EditOrder
   onClose,
   onOrderUpdated,
 }) {
-  const { channels, skus, customers, calculateStock, updateOrder, isOwner } = useApp();
+  const { channels, skus, customers, calculateStock, updateOrder, isOwner, cashAccounts } = useApp();
 
   // Form State
   const [tanggal, setTanggal] = useState('');
@@ -58,6 +58,7 @@ export const EditOrderModal = React.memo<EditOrderModalProps>(function EditOrder
   const [totalTerbayar, setTotalTerbayar] = useState<number>(0);
   const [jatuhTempo, setJatuhTempo] = useState<string>('');
   const [overrideStock, setOverrideStock] = useState<boolean>(true);
+  const [paymentAccountId, setPaymentAccountId] = useState<string>('');
 
   // Status
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -89,6 +90,7 @@ export const EditOrderModal = React.memo<EditOrderModalProps>(function EditOrder
         setTotalTerbayar(order.totalTerbayar || 0);
         setJatuhTempo(order.jatuhTempo || '');
         setOverrideStock(true); // Default allow adjustments
+        setPaymentAccountId('');
         setErrorMessage(null);
 
         // Map existing items
@@ -255,6 +257,7 @@ export const EditOrderModal = React.memo<EditOrderModalProps>(function EditOrder
       totalTerbayar,
       jatuhTempo: statusBayar !== 'lunas' ? jatuhTempo : undefined,
       overrideStock,
+      paymentAccountId: paymentAccountId || undefined,
     });
 
     setIsSubmitting(false);
@@ -766,6 +769,29 @@ export const EditOrderModal = React.memo<EditOrderModalProps>(function EditOrder
                 </div>
               )}
             </div>
+            {statusOrder !== 'batal' && totalTerbayar !== (order.totalTerbayar || 0) && cashAccounts.length > 0 && (
+              <div className="p-3 bg-amber-50/80 border border-amber-200/80 rounded-xl text-xs space-y-1.5">
+                <label htmlFor="edit-order-payment-account" className="block font-semibold text-amber-900">
+                  {totalTerbayar > (order.totalTerbayar || 0) ? 'Selisih bayar masuk ke akun:' : 'Selisih bayar dikembalikan dari akun:'}
+                </label>
+                <select
+                  id="edit-order-payment-account"
+                  value={paymentAccountId}
+                  onChange={(e) => setPaymentAccountId(e.target.value)}
+                  className="w-full bg-white border border-amber-200 rounded-xl p-2 text-xs text-slate-800 font-medium"
+                >
+                  <option value="">Akun utama</option>
+                  {cashAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nama}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-amber-700">
+                  Rp {Math.abs(totalTerbayar - (order.totalTerbayar || 0)).toLocaleString('id-ID')} dicatat di buku kas sebagai koreksi pembayaran order ini.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Section 5: Financial Summary Box */}

@@ -9,7 +9,9 @@ import { ListSnapshot, mergeList, mergeValue } from '../services/threeWayMerge';
 import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
 import { repairMissingHpp } from '../services/hppRepair';
-import { CashEntry, applyCashEntries, cancelledOrderFeeRefunds, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
+import { nextDocNumber } from '../services/docNumber';
+import { renameResellerLocation, returTitipMovements } from '../services/resellerConsignment';
+import { CashEntry, applyCashEntries, cancelledOrderFeeRefunds, paymentCorrection, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
 
 /** Selang cek perubahan data di server (ms) selama tab terlihat. */
 const POLL_INTERVAL_MS = 5000;
@@ -197,6 +199,8 @@ interface AppContextType {
       catatan?: string;
       statusOrder?: OrderStatus;
       overrideStock?: boolean;
+      /** Akun kas untuk selisih bila "sudah dibayar" diubah. */
+      paymentAccountId?: string;
     }
   ) => { success: boolean; error?: string; order?: Order };
 
@@ -260,7 +264,7 @@ interface AppContextType {
   createLaporanTitipLaku: (resellerId: string, periode: string, items: { sku: string; qty: number; hargaTitip: number }[], statusBayar: PaymentStatus, terbayar: number) => void;
   recordReturTitip: (resellerId: string, items: { sku: string; qty: number; kondisi: 'baik_ke_gudang' | 'rusak_ke_reject' }[], alasan: string) => void;
   recordSetoranReseller: (resellerId: string, jumlah: number, metode: string, catatan?: string, accountId?: string) => void;
-  updateReseller: (id: string, updates: Partial<Reseller>) => void;
+  updateReseller: (id: string, updates: Partial<Reseller>) => { success: boolean; error?: string };
   deleteReseller: (
     id: string,
     options?: { returnStockToWarehouse?: boolean; force?: boolean }
@@ -493,6 +497,7 @@ export const AppProvider: React.FC<{
   const isRemoteUpdateRef = useRef(false);
   const isCloudInitializedRef = useRef(false);
   const masterSyncTimeoutRef = useRef<any>(null);
+  const ordersSyncTimeoutRef = useRef<any>(null);
   const financeSyncTimeoutRef = useRef<any>(null);
   const operationsSyncTimeoutRef = useRef<any>(null);
   const auditSyncTimeoutRef = useRef<any>(null);
@@ -1144,6 +1149,17 @@ export const AppProvider: React.FC<{
     return () => { if (operationsSyncTimeoutRef.current) clearTimeout(operationsSyncTimeoutRef.current); };
   }, [suratTitip, laporanTitipLaku, stockOpnameSessions, vendors, purchaseOrders]);
 
+  // Debounced auto-save for Orders & Stock Movements: perubahan stok yang tidak menyimpan sendiri
+  // (opname, reject, titipan, terima PO, ganti kode SKU) tetap terkirim ke server
+  useEffect(() => {
+    if (isRemoteUpdateRef.current || !isCloudInitializedRef.current) return;
+    saverRef.current.markDirty('orders');
+    saverRef.current.markDirty('stock_movements');
+    if (ordersSyncTimeoutRef.current) clearTimeout(ordersSyncTimeoutRef.current);
+    ordersSyncTimeoutRef.current = setTimeout(() => { saveOrdersToCloud(); }, 1500);
+    return () => { if (ordersSyncTimeoutRef.current) clearTimeout(ordersSyncTimeoutRef.current); };
+  }, [orders, stockMovements]);
+
   // Debounced auto-save for Audit Logs
   useEffect(() => {
     if (isRemoteUpdateRef.current || !isCloudInitializedRef.current) return;
@@ -1201,7 +1217,7 @@ export const AppProvider: React.FC<{
   const logout = async (): Promise<void> => {
     auditLogsRef.current = [buildAuditEntry('Auth', 'Logout Pengguna', `Pengguna ${currentUser.name} keluar dari sistem`), ...auditLogsRef.current];
     saverRef.current.markDirty('audit_logs');
-    [masterSyncTimeoutRef, financeSyncTimeoutRef, operationsSyncTimeoutRef, auditSyncTimeoutRef].forEach((ref) => clearTimeout(ref.current));
+    [masterSyncTimeoutRef, financeSyncTimeoutRef, operationsSyncTimeoutRef, ordersSyncTimeoutRef, auditSyncTimeoutRef].forEach((ref) => clearTimeout(ref.current));
     await retryDirtyDocsRef.current();
     const unsaved = saverRef.current.dirtyDocs().filter((id) => id !== 'audit_logs');
     if (unsaved.length > 0) {
@@ -1380,9 +1396,7 @@ export const AppProvider: React.FC<{
 
     const orderDate = orderData.tanggal && orderData.tanggal.trim() ? orderData.tanggal.trim() : getLocalDateString();
     const cleanDate = orderDate.replace(/-/g, '');
-    const sameDateOrders = ordersRef.current.filter((o) => (o.tanggal || '').replace(/-/g, '') === cleanDate);
-    const nextSeq = sameDateOrders.length + 1;
-    const orderNumber = `ORD-${cleanDate}-${String(nextSeq).padStart(3, '0')}`;
+    const orderNumber = nextDocNumber(ordersRef.current.map((o) => o.noOrder), `ORD-${cleanDate}-`, 3);
     const channelObj = channels.find((c) => c.name === orderData.channel);
     const adminFeePct = channelObj?.adminFeePercent ?? 0;
 
@@ -1559,6 +1573,8 @@ export const AppProvider: React.FC<{
       catatan?: string;
       statusOrder?: OrderStatus;
       overrideStock?: boolean;
+      /** Akun kas untuk selisih bila "sudah dibayar" diubah. */
+      paymentAccountId?: string;
     }
   ) => {
     const existingOrder = orders.find((o) => o.id === orderId);
@@ -1697,6 +1713,23 @@ export const AppProvider: React.FC<{
       ];
       stockMovementsRef.current = nextMovements;
       setStockMovements(nextMovements);
+    }
+
+    // Perubahan "sudah dibayar" dicatat di buku kas, supaya piutang dan kas tetap cocok
+    const correction = statusOrder !== 'batal' ? paymentCorrection(existingOrder.totalTerbayar, totalTerbayar) : null;
+    if (correction) {
+      const account = pickPaymentAccount(cashAccountsRef.current, updatedData.paymentAccountId, '');
+      if (account) {
+        postCashEntries([
+          {
+            accountId: account.id,
+            ...correction,
+            kategori: 'Koreksi Pembayaran Order',
+            deskripsi: `Koreksi pembayaran order #${existingOrder.noOrder}: Rp ${existingOrder.totalTerbayar.toLocaleString('id-ID')} → Rp ${totalTerbayar.toLocaleString('id-ID')}`,
+            referensi: `Order #${existingOrder.noOrder}`,
+          },
+        ]);
+      }
     }
 
     const nextOrders = ordersRef.current.map((o) => (o.id === orderId ? updatedOrder : o));
@@ -1916,7 +1949,7 @@ export const AppProvider: React.FC<{
     const hppSatuan = skuObj?.hpp ?? 50000;
     const selisihNominal = selisih * hppSatuan;
     const nowTs = Date.now();
-    const sessionNo = `SO-${todayStr.replace(/-/g, '').substring(0, 6)}-${String(stockOpnameSessions.length + 1).padStart(3, '0')}`;
+    const sessionNo = nextDocNumber(stockOpnameSessionsRef.current.map((s) => s.nomorSesi), `SO-${todayStr.replace(/-/g, '').substring(0, 6)}-`, 3);
 
     const movement: StockMovement = {
       id: `sm-opname-${nowTs}`,
@@ -1991,7 +2024,7 @@ export const AppProvider: React.FC<{
     const newMovements: StockMovement[] = [];
 
     const nowTs = Date.now();
-    const sessionNo = `SO-${todayStr.replace(/-/g, '').substring(0, 6)}-${String(stockOpnameSessions.length + 1).padStart(3, '0')}`;
+    const sessionNo = nextDocNumber(stockOpnameSessionsRef.current.map((s) => s.nomorSesi), `SO-${todayStr.replace(/-/g, '').substring(0, 6)}-`, 3);
 
     data.items.forEach((it, idx) => {
       const skuObj = skus.find((s) => s.sku === it.sku);
@@ -2110,7 +2143,7 @@ export const AppProvider: React.FC<{
     }
 
     const todayStr = toLocalDateString();
-    const noSurat = `SJ-TITIP-${todayStr.replace(/-/g, '').substring(2)}-${String(suratTitip.length + 1).padStart(3, '0')}`;
+    const noSurat = nextDocNumber(suratTitipRef.current.map((st) => st.noSurat), `SJ-TITIP-${todayStr.replace(/-/g, '').substring(2)}-`, 3);
     const totalQty = items.reduce((sum, it) => sum + it.qty, 0);
     const totalNilai = items.reduce((sum, it) => sum + it.qty * it.hargaTitip, 0);
 
@@ -2182,7 +2215,7 @@ export const AppProvider: React.FC<{
     if (!reseller) return;
 
     const todayStr = toLocalDateString();
-    const noLaporan = `LAKU-TITIP-${todayStr.replace(/-/g, '').substring(2)}-${String(laporanTitipLaku.length + 1).padStart(2, '0')}`;
+    const noLaporan = nextDocNumber(laporanTitipLakuRef.current.map((l) => l.noLaporan), `LAKU-TITIP-${todayStr.replace(/-/g, '').substring(2)}-`, 2);
     let totalTagihan = 0;
 
     const formattedItems = items.map((it) => {
@@ -2301,49 +2334,11 @@ export const AppProvider: React.FC<{
     const reseller = resellers.find((r) => r.id === resellerId);
     if (!reseller) return;
 
-    const todayStr = toLocalDateString();
-    const movements: StockMovement[] = [];
-
-    items.forEach((it, i) => {
-      // Deduct from Reseller location
-      movements.push({
-        id: `sm-retur-out-${Date.now()}-${i}`,
-        tanggal: todayStr,
-        sku: it.sku,
-        tipe: 'retur_titip',
-        qty: -it.qty,
-        lokasi: `Reseller: ${reseller.nama}`,
-        referensi: `Retur Titipan: ${reseller.nama}`,
-        catatan: alasan,
-        recordedBy: currentUser.name,
-      });
-
-      // Add to Gudang or Reject
-      if (it.kondisi === 'baik_ke_gudang') {
-        movements.push({
-          id: `sm-retur-in-${Date.now()}-${i}`,
-          tanggal: todayStr,
-          sku: it.sku,
-          tipe: 'retur_titip',
-          qty: it.qty,
-          lokasi: 'Gudang Utama',
-          referensi: `Retur Masuk Gudang: ${reseller.nama}`,
-          catatan: `Barang baik kembali ke stok gudang: ${alasan}`,
-          recordedBy: currentUser.name,
-        });
-      } else {
-        movements.push({
-          id: `sm-retur-rej-${Date.now()}-${i}`,
-          tanggal: todayStr,
-          sku: it.sku,
-          tipe: 'reject',
-          qty: -it.qty,
-          lokasi: 'Gudang Utama',
-          referensi: `Retur Cacat: ${reseller.nama}`,
-          catatan: `Barang cacat/rusak dari reseller: ${alasan}`,
-          recordedBy: currentUser.name,
-        });
-      }
+    const movements = returTitipMovements(reseller.nama, items, {
+      alasan,
+      tanggal: toLocalDateString(),
+      recordedBy: currentUser.name,
+      idPrefix: String(Date.now()),
     });
 
     setStockMovements((prev) => [...movements, ...prev]);
@@ -2473,8 +2468,7 @@ export const AppProvider: React.FC<{
     }
 
     const todayStr = data.tanggalPO || toLocalDateString();
-    const poSeq = String(purchaseOrders.length + 1).padStart(3, '0');
-    const noPO = `PO-KLM-${todayStr.replace(/-/g, '').substring(0, 6)}-${poSeq}`;
+    const noPO = nextDocNumber(purchaseOrdersRef.current.map((po) => po.noPO), `PO-KLM-${todayStr.replace(/-/g, '').substring(0, 6)}-`, 3);
 
     let totalQtyPesan = 0;
     let totalBiayaBahan = 0;
@@ -3842,11 +3836,26 @@ export const AppProvider: React.FC<{
     return newRes;
   };
 
-  const updateReseller = (id: string, updates: Partial<Reseller>) => {
-    setResellers((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, ...updates } : r))
-    );
-    logAudit('Reseller', 'Update Mitra Reseller', `Update data mitra: ${id}`);
+  const updateReseller = (id: string, updates: Partial<Reseller>): { success: boolean; error?: string } => {
+    const current = resellersRef.current.find((r) => r.id === id);
+    if (!current) return { success: false, error: 'Mitra tidak ditemukan.' };
+    const namaBaru = updates.nama?.trim();
+    const gantiNama = !!namaBaru && namaBaru !== current.nama;
+    if (gantiNama && resellersRef.current.some((r) => r.id !== id && r.nama.trim().toLowerCase() === namaBaru!.toLowerCase())) {
+      return { success: false, error: `Nama "${namaBaru}" sudah dipakai mitra lain.` };
+    }
+    const nextResellers = resellersRef.current.map((r) => (r.id === id ? { ...r, ...updates } : r));
+    resellersRef.current = nextResellers;
+    setResellers(nextResellers);
+    if (gantiNama) {
+      // Stok titipan dicatat per nama mitra: pindahkan ke nama baru agar titipan tidak hilang
+      const nextMovements = renameResellerLocation(stockMovementsRef.current, current.nama, namaBaru!);
+      stockMovementsRef.current = nextMovements;
+      setStockMovements(nextMovements);
+      saveOrdersToCloud(undefined, nextMovements);
+    }
+    logAudit('Reseller', 'Update Mitra Reseller', gantiNama ? `Mitra ${current.nama} diganti nama menjadi ${namaBaru}; stok titipan ikut dipindah` : `Update data mitra: ${current.nama}`);
+    return { success: true };
   };
 
   const deleteReseller = (

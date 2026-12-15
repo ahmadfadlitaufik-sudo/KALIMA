@@ -392,7 +392,11 @@ export const ResellerView: React.FC = () => {
       jadwalSetoran: resJadwal.trim(),
     };
     if (editingReseller) {
-      updateReseller(editingReseller.id, data);
+      const result = updateReseller(editingReseller.id, data);
+      if (!result.success) {
+        setFormError(result.error || 'Gagal memperbarui mitra.');
+        return;
+      }
       flash(`Data mitra "${data.nama}" diperbarui.`);
     } else {
       addReseller(data);

@@ -1,3 +1,5 @@
+import type { StockMovement } from '../types';
+
 /** Hitungan untuk halaman Reseller & Konsinyasi. */
 
 const DEFAULT_PARTNER_DISCOUNT = 20;
@@ -43,3 +45,31 @@ export const resellerReceivable = (
 
 /** "November 2026" untuk isian periode laporan laku. */
 export const consignmentPeriodLabel = (date: Date): string => date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+
+/**
+ * Gerakan stok untuk retur titipan. Barang baik: keluar dari lokasi mitra, masuk Gudang Utama.
+ * Barang rusak: hanya keluar dari lokasi mitra sebagai reject; gudang tidak disentuh karena barangnya tidak pernah masuk gudang.
+ */
+export const returTitipMovements = (
+  resellerNama: string,
+  items: { sku: string; qty: number; kondisi: 'baik_ke_gudang' | 'rusak_ke_reject' }[],
+  meta: { alasan: string; tanggal: string; recordedBy: string; idPrefix: string },
+): StockMovement[] => {
+  const lokasiMitra = `Reseller: ${resellerNama}`;
+  const movements: StockMovement[] = [];
+  items.forEach((it, i) => {
+    if (it.kondisi === 'baik_ke_gudang') {
+      movements.push(
+        { id: `sm-retur-out-${meta.idPrefix}-${i}`, tanggal: meta.tanggal, sku: it.sku, tipe: 'retur_titip', qty: -it.qty, lokasi: lokasiMitra, referensi: `Retur Titipan: ${resellerNama}`, catatan: meta.alasan, recordedBy: meta.recordedBy },
+        { id: `sm-retur-in-${meta.idPrefix}-${i}`, tanggal: meta.tanggal, sku: it.sku, tipe: 'retur_titip', qty: it.qty, lokasi: 'Gudang Utama', referensi: `Retur Masuk Gudang: ${resellerNama}`, catatan: `Barang baik kembali ke stok gudang: ${meta.alasan}`, recordedBy: meta.recordedBy },
+      );
+    } else {
+      movements.push({ id: `sm-retur-rej-${meta.idPrefix}-${i}`, tanggal: meta.tanggal, sku: it.sku, tipe: 'reject', qty: -it.qty, lokasi: lokasiMitra, referensi: `Retur Cacat: ${resellerNama}`, catatan: `Barang cacat/rusak dari reseller: ${meta.alasan}`, recordedBy: meta.recordedBy });
+    }
+  });
+  return movements;
+};
+
+/** Stok titipan dicatat per nama mitra; saat nama mitra diganti, lokasinya ikut dipindah agar titipan tidak hilang. */
+export const renameResellerLocation = <M extends { lokasi: string }>(movements: M[], namaLama: string, namaBaru: string): M[] =>
+  movements.map((m) => (m.lokasi === `Reseller: ${namaLama}` ? { ...m, lokasi: `Reseller: ${namaBaru}` } : m));

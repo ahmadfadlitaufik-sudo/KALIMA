@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCashEntries, cancelledOrderFeeRefunds, cancelledOrderNet, cashPosTotal, currentPeriodProfit, manualCashCategory, nextJournalNo, opexEditEntries, pickPaymentAccount, purchaseOrderPosition, retainedCancelledIncome, reversalEntries } from './cashLedger';
+import { applyCashEntries, cancelledOrderFeeRefunds, paymentCorrection, cancelledOrderNet, cashPosTotal, currentPeriodProfit, manualCashCategory, nextJournalNo, opexEditEntries, pickPaymentAccount, purchaseOrderPosition, retainedCancelledIncome, reversalEntries } from './cashLedger';
 
 const account = (id: string, saldo: number) => ({ id, nama: id.toUpperCase(), tipe: 'bank' as const, saldo });
 const entry = (accountId: string, tipe: 'masuk' | 'keluar', jumlah: number) => ({
@@ -181,5 +181,13 @@ describe('cancelledOrderNet', () => {
     expect(cancelledOrderNet({ danaDitahan: 500, biayaHangus: 200 })).toBe(300);
     expect(cancelledOrderNet({ biayaHangus: 200 })).toBe(-200);
     expect(retainedCancelledIncome([{ statusOrder: 'batal', tanggal: '2026-12-05', biayaHangus: 150 }], {})).toBe(-150);
+  });
+});
+
+describe('paymentCorrection', () => {
+  it('turns a change in the paid amount into one cash movement for the difference', () => {
+    expect(paymentCorrection(100000, 150000)).toEqual({ tipe: 'masuk', jumlah: 50000 });
+    expect(paymentCorrection(150000, 100000)).toEqual({ tipe: 'keluar', jumlah: 50000 });
+    expect(paymentCorrection(100000, 100000)).toBeNull();
   });
 });
