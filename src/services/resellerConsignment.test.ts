@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consignmentPrice, consignmentPeriodLabel, resellerReceivable, renameResellerLocation, resellerStockSummary, returTitipMovements } from './resellerConsignment';
+import { allocateResellerPayment, consignmentPrice, consignmentPeriodLabel, resellerReceivable, renameResellerLocation, resellerStockSummary, returTitipMovements } from './resellerConsignment';
 
 describe('consignmentPrice', () => {
   it('applies the partner discount to the retail price', () => {
@@ -73,5 +73,24 @@ describe('renameResellerLocation', () => {
       { id: 'c', lokasi: 'Reseller: Toko AB', qty: 2 },
     ];
     expect(renameResellerLocation(movements, 'Toko A', 'Toko Baru').map((m) => m.lokasi)).toEqual(['Reseller: Toko Baru', 'Gudang Utama', 'Reseller: Toko AB']);
+  });
+});
+
+describe('allocateResellerPayment', () => {
+  const orders = [
+    { id: 'b', customerId: 'r1', statusOrder: 'selesai', sisaPiutang: 300, tanggal: '2026-12-02' },
+    { id: 'a', customerId: 'r1', statusOrder: 'selesai', sisaPiutang: 200, tanggal: '2026-12-01' },
+    { id: 'x', customerId: 'r1', statusOrder: 'batal', sisaPiutang: 999, tanggal: '2026-11-01' },
+    { id: 'y', customerId: 'other', statusOrder: 'selesai', sisaPiutang: 999, tanggal: '2026-11-01' },
+  ];
+
+  it('pays the oldest open receivables of the partner first', () => {
+    const result = allocateResellerPayment(orders, new Set(['r1']), 350);
+    expect([...result.deductions]).toEqual([['a', 200], ['b', 150]]);
+    expect(result.sisa).toBe(0);
+  });
+
+  it('reports the part of a deposit that is larger than what the partner owes', () => {
+    expect(allocateResellerPayment(orders, new Set(['r1']), 600).sisa).toBe(100);
   });
 });

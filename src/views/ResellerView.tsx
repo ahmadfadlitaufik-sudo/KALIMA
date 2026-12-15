@@ -352,7 +352,11 @@ export const ResellerView: React.FC = () => {
       setFormError('Isi nominal setoran.');
       return;
     }
-    recordSetoranReseller(formResellerId, setoranAmount, setoranMethod, catatan.trim() || undefined, setoranAccountId || undefined);
+    const result = recordSetoranReseller(formResellerId, setoranAmount, setoranMethod, catatan.trim() || undefined, setoranAccountId || undefined);
+    if (!result.success) {
+      setFormError(result.error || 'Setoran gagal dicatat.');
+      return;
+    }
     closeForm();
     flash(`Setoran ${formatRupiah(setoranAmount)} dari ${formReseller.nama} dicatat ke kas.`);
   };

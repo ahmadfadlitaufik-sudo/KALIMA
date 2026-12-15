@@ -73,3 +73,23 @@ export const returTitipMovements = (
 /** Stok titipan dicatat per nama mitra; saat nama mitra diganti, lokasinya ikut dipindah agar titipan tidak hilang. */
 export const renameResellerLocation = <M extends { lokasi: string }>(movements: M[], namaLama: string, namaBaru: string): M[] =>
   movements.map((m) => (m.lokasi === `Reseller: ${namaLama}` ? { ...m, lokasi: `Reseller: ${namaBaru}` } : m));
+
+/** Bagi setoran mitra ke piutang order terlama lebih dulu; `sisa` = bagian setoran yang melebihi total piutang. */
+export const allocateResellerPayment = (
+  orders: { id: string; customerId: string; statusOrder: string; sisaPiutang: number; tanggal: string }[],
+  payerIds: Set<string>,
+  jumlah: number,
+): { deductions: Map<string, number>; sisa: number } => {
+  let sisa = jumlah;
+  const deductions = new Map<string, number>();
+  orders
+    .filter((ord) => payerIds.has(ord.customerId) && ord.statusOrder !== 'batal' && ord.sisaPiutang > 0)
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+    .forEach((ord) => {
+      if (sisa <= 0) return;
+      const potong = Math.min(sisa, ord.sisaPiutang);
+      sisa -= potong;
+      deductions.set(ord.id, potong);
+    });
+  return { deductions, sisa };
+};

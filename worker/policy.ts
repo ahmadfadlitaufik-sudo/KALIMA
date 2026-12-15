@@ -147,6 +147,63 @@ const deriveCashBalances = (incoming: DocData, stored: DocData | null, added: Do
   return { ...incoming, cashAccounts: accounts };
 };
 
+/**
+ * Jaga satu daftar milik staf: entri baru diterima; entri lama hanya boleh diubah bila `canChange`
+ * dan hanya boleh hilang bila `canRemove`. Entri lama yang tidak boleh hilang dikembalikan di akhir daftar.
+ */
+const guardRecords = (
+  incoming: unknown,
+  stored: unknown,
+  canChange: (before: DocData, after: DocData) => boolean,
+  canRemove: (before: DocData) => boolean,
+): unknown => {
+  if (!Array.isArray(incoming)) {
+    return incoming;
+  }
+  const existing = Array.isArray(stored) ? (stored as DocData[]) : [];
+  const byId = new Map(existing.map((entry) => [String(entry?.id ?? ''), entry]));
+  const seen = new Set<string>();
+  const result: unknown[] = [];
+  for (const entry of incoming as unknown[]) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      result.push(entry);
+      continue;
+    }
+    const id = String((entry as DocData).id ?? '');
+    seen.add(id);
+    const before = byId.get(id);
+    result.push(before && !canChange(before, entry as DocData) ? before : entry);
+  }
+  for (const entry of existing) {
+    if (!seen.has(String(entry?.id ?? '')) && !canRemove(entry)) {
+      result.push(entry);
+    }
+  }
+  return result;
+};
+
+/** Order staf: tidak bisa dihapus; membatalkan (dan mengubah order batal) hanya lewat persetujuan Owner. */
+const guardOrders = (incoming: DocData, stored: DocData | null): DocData => ({
+  ...incoming,
+  orders: guardRecords(
+    incoming.orders,
+    stored?.orders,
+    (before, after) => before.statusOrder !== 'batal' && after.statusOrder !== 'batal',
+    () => false,
+  ),
+});
+
+/** Gerakan stok staf hanya bertambah, kecuali baris penjualan yang disusun ulang saat order diedit. */
+const guardStockMovements = (incoming: DocData, stored: DocData | null): DocData => ({
+  ...incoming,
+  stockMovements: guardRecords(
+    incoming.stockMovements,
+    stored?.stockMovements,
+    (before) => before.tipe === 'jual',
+    (before) => before.tipe === 'jual',
+  ),
+});
+
 /** Data yang benar-benar disimpan, setelah aturan peran diterapkan pada kiriman user. */
 export const applyWritePolicy = (id: WorkspaceDocId, incoming: DocData, stored: DocData | null, user: SessionUser): DocData => {
   if (id === 'audit_logs') {
@@ -156,7 +213,14 @@ export const applyWritePolicy = (id: WorkspaceDocId, incoming: DocData, stored: 
     return incoming;
   }
   const protectedFields = OWNER_ONLY_FIELDS[id] ?? [];
-  const result = id === 'finance' ? appendCashMutations(incoming, stored) : { ...incoming };
+  const result =
+    id === 'finance'
+      ? appendCashMutations(incoming, stored)
+      : id === 'orders'
+        ? guardOrders(incoming, stored)
+        : id === 'stock_movements'
+          ? guardStockMovements(incoming, stored)
+          : { ...incoming };
   for (const field of protectedFields) {
     if (stored && field in stored) {
       result[field] = stored[field];

@@ -238,6 +238,46 @@ describe('workspace API', () => {
       });
     });
 
+    it('stops admins from deleting orders or cancelling them without the owner', async () => {
+      const ownerCookie = await setupOwner();
+      const o1 = { id: 'o1', noOrder: 'ORD-1', statusOrder: 'selesai', totalTagihan: 100 };
+      const o2 = { id: 'o2', noOrder: 'ORD-2', statusOrder: 'selesai', totalTagihan: 200 };
+      const o3 = { id: 'o3', noOrder: 'ORD-3', statusOrder: 'batal', totalTagihan: 300 };
+      await put(ownerCookie, 'orders', { orders: [o1, o2, o3] });
+      const adminCookie = await createAdmin();
+
+      await put(adminCookie, 'orders', {
+        orders: [
+          { id: 'o4', noOrder: 'ORD-4', statusOrder: 'selesai', totalTagihan: 50 },
+          { ...o1, totalTagihan: 150, statusOrder: 'menunggu_approval_batal' },
+          { ...o2, statusOrder: 'batal' },
+          { ...o3, statusOrder: 'selesai' },
+        ],
+      });
+
+      expect(await storedData('orders')).toEqual({
+        orders: [{ id: 'o4', noOrder: 'ORD-4', statusOrder: 'selesai', totalTagihan: 50 }, { ...o1, totalTagihan: 150, statusOrder: 'menunggu_approval_batal' }, o2, o3],
+      });
+    });
+
+    it('lets admins add stock movements and redo sales lines, but not change or delete other movements', async () => {
+      const ownerCookie = await setupOwner();
+      const masuk = { id: 'm1', tipe: 'masuk', qty: 10, sku: 'A' };
+      const opname = { id: 'm2', tipe: 'opname', qty: -3, sku: 'A' };
+      const jual = { id: 'sm-ord-o1-0', tipe: 'jual', qty: -2, sku: 'A' };
+      const jualLama = { id: 'sm-ord-o1-1', tipe: 'jual', qty: -1, sku: 'B' };
+      await put(ownerCookie, 'stock_movements', { stockMovements: [jualLama, jual, opname, masuk] });
+      const adminCookie = await createAdmin();
+
+      await put(adminCookie, 'stock_movements', {
+        stockMovements: [{ id: 'm3', tipe: 'reject', qty: -1, sku: 'A' }, { ...jual, qty: -5 }, { ...masuk, qty: 99 }],
+      });
+
+      expect(await storedData('stock_movements')).toEqual({
+        stockMovements: [{ id: 'm3', tipe: 'reject', qty: -1, sku: 'A' }, { ...jual, qty: -5 }, masuk, opname],
+      });
+    });
+
     it('still lets the owner rewrite the cash book', async () => {
       const ownerCookie = await setupOwner();
       await put(ownerCookie, 'finance', { cashMutations: [{ id: 'm1', jumlah: 500 }] });

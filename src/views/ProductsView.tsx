@@ -20,7 +20,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { SKUItem, ApparelSize, ProductSeries, ApparelFit, BOMItem } from '../types';
 import { INITIAL_COLORS } from '../data/initialData';
-import { askConfirm } from '../services/dialogStore';
+import { askConfirm, showNotice } from '../services/dialogStore';
 import {
   averageMarginPercent,
   productImageUrl,
@@ -273,7 +273,11 @@ export const ProductsView: React.FC = () => {
       active: true,
     };
 
-    addSKU(item);
+    const added = addSKU(item);
+    if (!added.success) {
+      void showNotice(added.error || 'SKU gagal ditambahkan.');
+      return;
+    }
     setIsAddSkuOpen(false);
     setNewSkuCode('');
     setNewCustomName('');
@@ -286,7 +290,7 @@ export const ProductsView: React.FC = () => {
     if (!editingSku) {
       return;
     }
-    updateSKU(editingSku.sku, {
+    const updated = updateSKU(editingSku.sku, {
       sku: editSkuCode.trim() || editingSku.sku,
       name: editName.trim() || editingSku.name,
       colorName: editColorName.trim() || editingSku.colorName,
@@ -295,6 +299,10 @@ export const ProductsView: React.FC = () => {
       hpp: editHpp > 0 ? editHpp : editingSku.hpp,
       minStock: editMinStock,
     });
+    if (!updated.success) {
+      void showNotice(updated.error || 'SKU gagal diperbarui.');
+      return;
+    }
     setEditingSku(null);
     showToast(`SKU ${editingSku.sku} diperbarui.`);
   };

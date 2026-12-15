@@ -159,6 +159,8 @@ const saveDoc = async (req: Request, env: Env, id: WorkspaceDocId, user: Session
   const previous = await readStored(env, id);
   const stored = previous ? await decodeDoc(previous.data) : null;
   const incoming = keepMissingFields(id, data as Record<string, unknown>, stored);
+  // Kiriman yang membuang banyak data tetap ditolak, walau aturan peran akan mengembalikannya: itu tanda data lokal rusak.
+  assertNoMassDrop(id, incoming, stored);
   const next = applyWritePolicy(id, incoming, stored, user);
   assertNoMassDrop(id, next, stored);
 

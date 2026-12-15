@@ -10,7 +10,8 @@ import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
 import { repairMissingHpp } from '../services/hppRepair';
 import { nextDocNumber } from '../services/docNumber';
-import { renameResellerLocation, returTitipMovements } from '../services/resellerConsignment';
+import { buildOrderItems } from '../services/orderItems';
+import { allocateResellerPayment, renameResellerLocation, returTitipMovements } from '../services/resellerConsignment';
 import { CashEntry, applyCashEntries, cancelledOrderFeeRefunds, paymentCorrection, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
 
 /** Selang cek perubahan data di server (ms) selama tab terlihat. */
@@ -263,7 +264,7 @@ interface AppContextType {
   createSuratTitip: (resellerId: string, items: { sku: string; qty: number; hargaTitip: number }[], catatan?: string) => { success: boolean; error?: string };
   createLaporanTitipLaku: (resellerId: string, periode: string, items: { sku: string; qty: number; hargaTitip: number }[], statusBayar: PaymentStatus, terbayar: number) => void;
   recordReturTitip: (resellerId: string, items: { sku: string; qty: number; kondisi: 'baik_ke_gudang' | 'rusak_ke_reject' }[], alasan: string) => void;
-  recordSetoranReseller: (resellerId: string, jumlah: number, metode: string, catatan?: string, accountId?: string) => void;
+  recordSetoranReseller: (resellerId: string, jumlah: number, metode: string, catatan?: string, accountId?: string) => { success: boolean; error?: string };
   updateReseller: (id: string, updates: Partial<Reseller>) => { success: boolean; error?: string };
   deleteReseller: (
     id: string,
@@ -317,8 +318,8 @@ interface AppContextType {
   clearBiayaOperasional: () => void;
   updateBOM: (newBom: BOMItem[]) => void;
   updateSeries: (seriesId: string, updates: Partial<ProductSeries>) => void;
-  updateSKU: (skuCode: string, updates: Partial<SKUItem>) => void;
-  addSKU: (item: SKUItem) => void;
+  updateSKU: (skuCode: string, updates: Partial<SKUItem>) => { success: boolean; error?: string };
+  addSKU: (item: SKUItem) => { success: boolean; error?: string };
   deleteSKU: (skuCode: string) => void;
   syncAllSkuNames: () => void;
   addCustomer: (cust: Omit<Customer, 'id'>) => Customer;
@@ -1400,34 +1401,18 @@ export const AppProvider: React.FC<{
     const channelObj = channels.find((c) => c.name === orderData.channel);
     const adminFeePct = channelObj?.adminFeePercent ?? 0;
 
-    let subtotal = 0;
-    let totalHpp = 0;
-
-    const detailedItems: OrderItem[] = orderData.items.map((it) => {
-      const skuObj = skus.find((s) => s.sku === it.sku);
-      const unitPrice =
-        it.hargaSatuan !== undefined
-          ? it.hargaSatuan
-          : (it as { customPrice?: number }).customPrice !== undefined
-          ? (it as { customPrice?: number }).customPrice!
-          : (skuObj?.price ?? 129000);
-      const unitHpp = skuObj?.hpp ?? 55000;
-      const itemSubtotal = unitPrice * it.qty;
-
-      subtotal += itemSubtotal;
-      totalHpp += unitHpp * it.qty;
-
-      return {
+    const built = buildOrderItems(
+      orderData.items.map((it) => ({
         sku: it.sku,
-        namaProduk: skuObj?.name || it.sku,
-        size: skuObj?.size || 'L',
-        colorName: skuObj?.colorName || 'Default',
         qty: it.qty,
-        hargaSatuan: unitPrice,
-        hppSatuan: unitHpp,
-        subtotal: itemSubtotal,
-      };
-    });
+        hargaSatuan: it.hargaSatuan ?? (it as { customPrice?: number }).customPrice,
+      })),
+      skus
+    );
+    if (!built.ok) {
+      return { success: false, error: built.error };
+    }
+    const { items: detailedItems, subtotal, totalHpp } = built;
 
     const netSales = Math.max(0, subtotal - (orderData.diskon || 0));
     const adminFeeAmount = Math.round((netSales * adminFeePct) / 100);
@@ -1618,29 +1603,13 @@ export const AppProvider: React.FC<{
         }
       }
 
-      detailedItems = updatedData.items.map((it) => {
-        const skuObj = skus.find((s) => s.sku === it.sku);
-        const unitPrice =
-          it.hargaSatuan !== undefined
-            ? it.hargaSatuan
-            : skuObj?.price || 120000;
-        const unitHpp = skuObj?.hpp ?? 55000;
-        const itemSubtotal = unitPrice * it.qty;
-
-        subtotal += itemSubtotal;
-        totalHpp += unitHpp * it.qty;
-
-        return {
-          sku: it.sku,
-          namaProduk: skuObj?.name || it.sku,
-          size: skuObj?.size || 'L',
-          colorName: skuObj?.colorName || 'Default',
-          qty: it.qty,
-          hargaSatuan: unitPrice,
-          hppSatuan: unitHpp,
-          subtotal: itemSubtotal,
-        };
-      });
+      const built = buildOrderItems(updatedData.items, skus, existingOrder.items);
+      if (!built.ok) {
+        return { success: false, error: built.error };
+      }
+      detailedItems = built.items;
+      subtotal = built.subtotal;
+      totalHpp = built.totalHpp;
     } else {
       subtotal = existingOrder.subtotal;
       totalHpp = existingOrder.totalHpp;
@@ -1946,7 +1915,7 @@ export const AppProvider: React.FC<{
 
     const todayStr = toLocalDateString();
     const skuObj = skus.find((s) => s.sku === sku);
-    const hppSatuan = skuObj?.hpp ?? 50000;
+    const hppSatuan = skuObj?.hpp ?? 0;
     const selisihNominal = selisih * hppSatuan;
     const nowTs = Date.now();
     const sessionNo = nextDocNumber(stockOpnameSessionsRef.current.map((s) => s.nomorSesi), `SO-${todayStr.replace(/-/g, '').substring(0, 6)}-`, 3);
@@ -2030,7 +1999,7 @@ export const AppProvider: React.FC<{
       const skuObj = skus.find((s) => s.sku === it.sku);
       const systemQty = calculateStock(it.sku, lokasi);
       const selisihQty = it.physicalQty - systemQty;
-      const hppSatuan = skuObj?.hpp ?? 50000;
+      const hppSatuan = skuObj?.hpp ?? 0;
       const selisihNominal = selisihQty * hppSatuan;
 
       if (selisihQty === 0) {
@@ -2267,7 +2236,7 @@ export const AppProvider: React.FC<{
         colorName: skuObj?.colorName || '',
         qty: it.qty,
         hargaSatuan: it.hargaTitip,
-        hppSatuan: skuObj?.hpp || 55000,
+        hppSatuan: skuObj?.hpp ?? 0,
         subtotal: it.subtotal,
       };
     });
@@ -2345,41 +2314,29 @@ export const AppProvider: React.FC<{
     logAudit('Reseller', 'Retur Titipan', `Retur dari ${reseller.nama}: ${alasan}`);
   };
 
-  const recordSetoranReseller = (resellerId: string, jumlah: number, metode: string, catatan?: string, accountId?: string) => {
-    const reseller = resellers.find((r) => r.id === resellerId);
-    if (!reseller) return;
+  const recordSetoranReseller = (resellerId: string, jumlah: number, metode: string, catatan?: string, accountId?: string): { success: boolean; error?: string } => {
+    const reseller = resellersRef.current.find((r) => r.id === resellerId);
+    if (!reseller) return { success: false, error: 'Mitra tidak ditemukan.' };
 
     // Lunasi order tertua lebih dulu: order atas nama mitra maupun customer CRM yang ditautkan ke mitra.
-    const payerIds = new Set([resellerId, ...customers.filter((c) => c.resellerIdRef === resellerId).map((c) => c.id)]);
-    setOrders((prev) => {
-      let remainingAmount = jumlah;
-      const deductions = new Map<string, number>();
-      prev
-        .filter((ord) => payerIds.has(ord.customerId) && ord.statusOrder !== 'batal' && ord.sisaPiutang > 0)
-        .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
-        .forEach((ord) => {
-          if (remainingAmount <= 0) {
-            return;
-          }
-          const deduction = Math.min(remainingAmount, ord.sisaPiutang);
-          remainingAmount -= deduction;
-          deductions.set(ord.id, deduction);
-        });
-      return prev.map((ord) => {
-        const deduction = deductions.get(ord.id);
-        if (!deduction) {
-          return ord;
-        }
-        const newTerbayar = ord.totalTerbayar + deduction;
-        const newSisa = ord.totalTagihan - newTerbayar;
-        return {
-          ...ord,
-          totalTerbayar: newTerbayar,
-          sisaPiutang: newSisa,
-          statusBayar: (newSisa === 0 ? 'lunas' : 'sebagian') as PaymentStatus,
-        };
-      });
+    const payerIds = new Set([resellerId, ...customersRef.current.filter((c) => c.resellerIdRef === resellerId).map((c) => c.id)]);
+    const { deductions, sisa } = allocateResellerPayment(ordersRef.current, payerIds, jumlah);
+    if (sisa > 0) {
+      const piutang = jumlah - sisa;
+      return {
+        success: false,
+        error: `Setoran melebihi piutang ${reseller.nama} (Rp ${piutang.toLocaleString('id-ID')}). Kelebihan Rp ${sisa.toLocaleString('id-ID')} tidak punya tagihan; catat sebagai kas masuk manual bila memang dititipkan.`,
+      };
+    }
+    const nextOrders = ordersRef.current.map((ord) => {
+      const deduction = deductions.get(ord.id);
+      if (!deduction) return ord;
+      const newTerbayar = ord.totalTerbayar + deduction;
+      const newSisa = ord.totalTagihan - newTerbayar;
+      return { ...ord, totalTerbayar: newTerbayar, sisaPiutang: newSisa, statusBayar: (newSisa === 0 ? 'lunas' : 'sebagian') as PaymentStatus };
     });
+    ordersRef.current = nextOrders;
+    setOrders(nextOrders);
 
     // Otomatis catat mutasi kas masuk ke akun terkait
     const accToCredit = pickPaymentAccount(cashAccountsRef.current, accountId, metode || '');
@@ -2398,6 +2355,7 @@ export const AppProvider: React.FC<{
     }
 
     logAudit('Keuangan', 'Setoran Reseller', `Setoran Rp ${jumlah.toLocaleString('id-ID')} via ${metode} dari ${reseller.nama} ${catatan ? `(${catatan})` : ''}`);
+    return { success: true };
   };
 
   // ==========================================
@@ -3312,8 +3270,11 @@ export const AppProvider: React.FC<{
     logAudit('Master Data', 'Update Lini Produk', `Parameter lini ${updates.name || seriesId} diperbarui`);
   };
 
-  const updateSKU = (skuCode: string, updates: Partial<SKUItem>) => {
+  const updateSKU = (skuCode: string, updates: Partial<SKUItem>): { success: boolean; error?: string } => {
     const newSkuCode = updates.sku ? updates.sku.trim() : skuCode;
+    if (newSkuCode !== skuCode && skusRef.current.some((s) => s.sku === newSkuCode)) {
+      return { success: false, error: `Kode SKU ${newSkuCode} sudah dipakai produk lain.` };
+    }
     setSkus((prev) =>
       prev.map((s) => (s.sku === skuCode ? { ...s, ...updates, sku: newSkuCode } : s))
     );
@@ -3345,6 +3306,7 @@ export const AppProvider: React.FC<{
       );
     }
     logAudit('Master Data', 'Update Master SKU', `Perubahan SKU ${skuCode} -> ${newSkuCode}`);
+    return { success: true };
   };
 
   const syncAllSkuNames = () => {
@@ -3376,11 +3338,15 @@ export const AppProvider: React.FC<{
     logAudit('Master Data', 'Sinkronisasi SKU', 'Nama produk dan lini SKU disinkronkan otomatis sesuai kode SKU');
   };
 
-  const addSKU = (item: SKUItem) => {
-    const next = [...skusRef.current.filter((s) => s.sku !== item.sku), item];
+  const addSKU = (item: SKUItem): { success: boolean; error?: string } => {
+    if (skusRef.current.some((s) => s.sku === item.sku)) {
+      return { success: false, error: `Kode SKU ${item.sku} sudah ada. Ubah SKU yang ada, atau pakai kode lain.` };
+    }
+    const next = [...skusRef.current, item];
     skusRef.current = next;
     setSkus(next);
     logAudit('Master Data', 'Tambah SKU Baru', `SKU ${item.sku} (${item.name}) ditambahkan`);
+    return { success: true };
   };
 
   const deleteSKU = (skuCode: string) => {
@@ -3843,6 +3809,9 @@ export const AppProvider: React.FC<{
     const gantiNama = !!namaBaru && namaBaru !== current.nama;
     if (gantiNama && resellersRef.current.some((r) => r.id !== id && r.nama.trim().toLowerCase() === namaBaru!.toLowerCase())) {
       return { success: false, error: `Nama "${namaBaru}" sudah dipakai mitra lain.` };
+    }
+    if (gantiNama && !isOwner && stockMovementsRef.current.some((m) => m.lokasi === `Reseller: ${current.nama}`)) {
+      return { success: false, error: 'Mitra ini sudah punya riwayat titipan; ganti nama hanya bisa dilakukan Owner.' };
     }
     const nextResellers = resellersRef.current.map((r) => (r.id === id ? { ...r, ...updates } : r));
     resellersRef.current = nextResellers;
