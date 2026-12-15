@@ -2371,15 +2371,16 @@ export const AppProvider: React.FC<{
   };
 
   const deleteVendor = (id: string): { success: boolean; error?: string } => {
-    const hasPOs = purchaseOrders.some((po) => po.vendorId === id && po.statusPO !== 'batal');
+    const hasPOs = purchaseOrdersRef.current.some((po) => po.vendorId === id && po.statusPO !== 'batal');
     if (hasPOs) {
       return {
         success: false,
         error: 'Vendor tidak dapat dihapus karena memiliki riwayat Purchase Order aktif.',
       };
     }
-    const ven = vendors.find((v) => v.id === id);
-    setVendors((prev) => prev.filter((v) => v.id !== id));
+    const ven = vendorsRef.current.find((v) => v.id === id);
+    vendorsRef.current = vendorsRef.current.filter((v) => v.id !== id);
+    setVendors(vendorsRef.current);
     logAudit('Pengadaan', 'Hapus Vendor', `Menghapus vendor: ${ven?.nama || id}`);
     return { success: true };
   };
@@ -2722,10 +2723,10 @@ export const AppProvider: React.FC<{
       catatan?: string;
     }
   ): { success: boolean; error?: string } => {
-    const po = purchaseOrders.find((p) => p.id === id);
+    const po = purchaseOrdersRef.current.find((p) => p.id === id);
     if (!po) return { success: false, error: 'PO tidak ditemukan.' };
 
-    const acc = cashAccounts.find((a) => a.id === paymentData.accountId);
+    const acc = cashAccountsRef.current.find((a) => a.id === paymentData.accountId);
     if (!acc) return { success: false, error: 'Akun kas/bank tidak valid.' };
 
     if (paymentData.jumlahBayar <= 0) {
@@ -2742,22 +2743,13 @@ export const AppProvider: React.FC<{
     const todayStr = paymentData.tanggal || toLocalDateString();
     const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-    // Update PO
-    setPurchaseOrders((prev) =>
-      prev.map((p) => {
-        if (p.id === id) {
-          return {
-            ...p,
-            jumlahTerbayar: newTerbayar,
-            sisaHutang: newSisa,
-            statusBayar: newStatusBayar,
-            accountId: acc.id,
-            accountNama: acc.nama,
-          };
-        }
-        return p;
-      })
+    // Update PO (ref ikut diperbarui agar klik ganda tidak membayar melebihi sisa hutang)
+    purchaseOrdersRef.current = purchaseOrdersRef.current.map((p) =>
+      p.id === id
+        ? { ...p, jumlahTerbayar: newTerbayar, sisaHutang: newSisa, statusBayar: newStatusBayar, accountId: acc.id, accountNama: acc.nama }
+        : p,
     );
+    setPurchaseOrders(purchaseOrdersRef.current);
 
     // Potong saldo & catat mutasi kas keluar
     postCashEntries([
@@ -2774,7 +2766,7 @@ export const AppProvider: React.FC<{
 
     // Otomatisasi Penjurnalan Akuntansi (Double-Entry Bookkeeping):
     // Mendebit akun 'Utang Dagang' (mengurangi kewajiban) & Mengkredit akun 'Kas/Bank' (mengurangi kas)
-    const journalNo = nextJournalNo(journalEntries, todayStr);
+    const journalNo = nextJournalNo(journalEntriesRef.current, todayStr);
     const paymentJournal: JournalEntry = {
       id: `je-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
       noJurnal: journalNo,
@@ -2809,7 +2801,8 @@ export const AppProvider: React.FC<{
       createdAt: new Date().toISOString(),
     };
 
-    setJournalEntries((prev) => [paymentJournal, ...prev]);
+    journalEntriesRef.current = [paymentJournal, ...journalEntriesRef.current];
+    setJournalEntries(journalEntriesRef.current);
 
     logAudit(
       'Keuangan',
@@ -3382,11 +3375,8 @@ export const AppProvider: React.FC<{
   };
 
   const deleteCustomer = (id: string) => {
+    // Data mitra reseller (stok titipan, tagihan) tetap ada; hapus mitra lewat halaman Reseller yang memeriksa stoknya.
     const cust = customersRef.current.find((c) => c.id === id);
-    if (cust?.resellerIdRef) {
-      resellersRef.current = resellersRef.current.filter((r) => r.id !== cust.resellerIdRef);
-      setResellers(resellersRef.current);
-    }
     const next = customersRef.current.filter((c) => c.id !== id);
     customersRef.current = next;
     setCustomers(next);
@@ -3933,6 +3923,7 @@ export const AppProvider: React.FC<{
     if (importedData.cashMutations) { cashMutationsRef.current = importedData.cashMutations; setCashMutations(importedData.cashMutations); }
     if (importedData.stockOpnameSessions) { stockOpnameSessionsRef.current = importedData.stockOpnameSessions; setStockOpnameSessions(importedData.stockOpnameSessions); }
     if (importedData.bankReconciliations) { bankReconciliationsRef.current = importedData.bankReconciliations; setBankReconciliations(importedData.bankReconciliations); }
+    if (importedData.suratTitip) { suratTitipRef.current = importedData.suratTitip; setSuratTitip(importedData.suratTitip); }
     if (importedData.vendors) { vendorsRef.current = importedData.vendors; setVendors(importedData.vendors); }
     if (importedData.purchaseOrders) { purchaseOrdersRef.current = importedData.purchaseOrders; setPurchaseOrders(importedData.purchaseOrders); }
     logAudit('Master Data', 'Impor Data Excel / JSON', 'Data berhasil diimpor ke sistem Kalima.');
@@ -3947,7 +3938,7 @@ export const AppProvider: React.FC<{
     if (importedData.biayaOperasional || importedData.cashAccounts || importedData.cashMutations || importedData.bankReconciliations) {
       saveFinanceToCloud();
     }
-    if (importedData.stockOpnameSessions || importedData.vendors || importedData.purchaseOrders) {
+    if (importedData.stockOpnameSessions || importedData.suratTitip || importedData.vendors || importedData.purchaseOrders) {
       saveOperationsToCloud();
     }
   };

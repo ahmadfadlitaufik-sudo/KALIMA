@@ -10,6 +10,7 @@ const BACKUP_COLLECTIONS: [key: string, label: string][] = [
   ['stockOpnameSessions', 'Sesi opname'],
   ['customers', 'Pelanggan'],
   ['resellers', 'Reseller'],
+  ['suratTitip', 'Surat titip'],
   ['vendors', 'Vendor'],
   ['purchaseOrders', 'PO'],
   ['cashAccounts', 'Akun kas'],

@@ -9,6 +9,10 @@ describe('backupSummary', () => {
     ]);
   });
 
+  it('includes consignment delivery notes, which the backup download contains', () => {
+    expect(backupSummary({ suratTitip: [1, 2, 3] })).toEqual([{ label: 'Surat titip', count: 3 }]);
+  });
+
   it('returns an empty list for something that is not a backup', () => {
     expect(backupSummary([1, 2])).toEqual([]);
     expect(backupSummary({ name: 'x' })).toEqual([]);
