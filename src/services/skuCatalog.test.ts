@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageMarginPercent, productImageUrl, sizeOptions, skuStockTotals, sortSkus, stockStatus } from './skuCatalog';
+import { skuDeletionBlocker, averageMarginPercent, productImageUrl, sizeOptions, skuStockTotals, sortSkus, stockStatus } from './skuCatalog';
 
 const sku = (code: string, price: number, hpp: number) => ({ sku: code, price, hpp });
 
@@ -56,5 +56,17 @@ describe('productImageUrl', () => {
     expect(productImageUrl('/src/assets/images/kalima_210gsm.jpg')).toBe('/products/kalima_210gsm.jpg');
     expect(productImageUrl('https://cdn.example/x.jpg')).toBe('https://cdn.example/x.jpg');
     expect(productImageUrl(undefined)).toBeUndefined();
+  });
+});
+
+describe('skuDeletionBlocker', () => {
+  it('blocks deleting a SKU that still has stock in the warehouse or with partners', () => {
+    expect(skuDeletionBlocker('K-M', { gudang: 3, total: 3 })).toMatch(/masih punya stok/);
+    expect(skuDeletionBlocker('K-M', { gudang: 0, total: 2 })).toMatch(/titipan 2 pcs/);
+    expect(skuDeletionBlocker('K-M', { gudang: -1, total: -1 })).toMatch(/gudang -1 pcs/);
+  });
+
+  it('allows deleting a SKU with no stock left', () => {
+    expect(skuDeletionBlocker('K-M', { gudang: 0, total: 0 })).toBeNull();
   });
 });

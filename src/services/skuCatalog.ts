@@ -71,3 +71,10 @@ const OLD_IMAGE_FOLDER = '/src/assets/images/';
 /** Foto lini lama disimpan dengan alamat folder sumber yang tidak ikut ter-deploy; arahkan ke /products/. */
 export const productImageUrl = (path: string | undefined): string | undefined =>
   path?.startsWith(OLD_IMAGE_FOLDER) ? `/products/${path.slice(OLD_IMAGE_FOLDER.length)}` : path;
+
+/** Alasan SKU tidak boleh dihapus: masih ada stok (gudang, titipan, atau minus) yang akan hilang dari katalog. Null bila boleh. */
+export const skuDeletionBlocker = (sku: string, stock: { gudang: number; total: number }): string | null => {
+  const titipan = stock.total - stock.gudang;
+  if (stock.gudang === 0 && titipan === 0) return null;
+  return `SKU ${sku} masih punya stok (gudang ${stock.gudang} pcs, titipan ${titipan} pcs). Nolkan dulu lewat opname atau retur sebelum menghapus.`;
+};

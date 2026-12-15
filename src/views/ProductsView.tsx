@@ -25,6 +25,7 @@ import {
   averageMarginPercent,
   productImageUrl,
   sizeOptions,
+  skuDeletionBlocker,
   skuStockTotals,
   sortSkus,
   stockStatus,
@@ -308,7 +309,11 @@ export const ProductsView: React.FC = () => {
   };
 
   const handleDeleteSku = (skuCode: string) => {
-    deleteSKU(skuCode);
+    const deleted = deleteSKU(skuCode);
+    if (!deleted.success) {
+      void showNotice(deleted.error || 'SKU gagal dihapus.');
+      return;
+    }
     setSkuToDelete(null);
     setEditingSku(null);
     showToast(`SKU ${skuCode} dihapus.`);
@@ -342,6 +347,7 @@ export const ProductsView: React.FC = () => {
 
   const visibleSkus = filteredSkus.slice(0, visibleSkuCount);
   const deleteStock = skuToDelete ? stockOf(skuToDelete.sku) : null;
+  const deleteBlocker = skuToDelete && deleteStock ? skuDeletionBlocker(skuToDelete.sku, deleteStock) : null;
 
   return (
     <div className="space-y-5 pb-12">
@@ -1098,6 +1104,7 @@ export const ProductsView: React.FC = () => {
               Stok saat ini: gudang <b>{deleteStock.gudang} pcs</b>, titipan reseller <b>{Math.max(0, deleteStock.total - deleteStock.gudang)} pcs</b>.
             </p>
             <p className="text-slate-500">Riwayat order dan mutasi stok yang memakai kode ini tidak ikut terhapus.</p>
+            {deleteBlocker && <p className="text-rose-700 font-medium">{deleteBlocker}</p>}
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setSkuToDelete(null)} className={OUTLINE_BUTTON}>
@@ -1105,8 +1112,9 @@ export const ProductsView: React.FC = () => {
             </button>
             <button
               type="button"
+              disabled={!!deleteBlocker}
               onClick={() => handleDeleteSku(skuToDelete.sku)}
-              className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-xl cursor-pointer"
+              className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-xl cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Hapus SKU
             </button>

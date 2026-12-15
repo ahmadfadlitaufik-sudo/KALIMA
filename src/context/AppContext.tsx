@@ -10,6 +10,8 @@ import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
 import { repairMissingHpp } from '../services/hppRepair';
 import { nextDocNumber } from '../services/docNumber';
+import { skuDeletionBlocker } from '../services/skuCatalog';
+import { findOrderCustomer, normalizePhone } from '../services/customerMatch';
 import { buildOrderItems } from '../services/orderItems';
 import { allocateResellerPayment, renameResellerLocation, returTitipMovements } from '../services/resellerConsignment';
 import { CashEntry, applyCashEntries, cancelledOrderFeeRefunds, paymentCorrection, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
@@ -97,17 +99,7 @@ export type AppView =
 
 export type ThemeMode = 'dark' | 'light';
 
-export const normalizePhone = (phone?: string): string => {
-  if (!phone) return '';
-  let digits = phone.replace(/\D/g, '');
-  if (!digits) return '';
-  if (digits.startsWith('62')) {
-    digits = '0' + digits.substring(2);
-  } else if (!digits.startsWith('0') && digits.length >= 8) {
-    digits = '0' + digits;
-  }
-  return digits;
-};
+export { normalizePhone };
 
 interface AppContextType {
   currentUser: User;
@@ -320,7 +312,7 @@ interface AppContextType {
   updateSeries: (seriesId: string, updates: Partial<ProductSeries>) => void;
   updateSKU: (skuCode: string, updates: Partial<SKUItem>) => { success: boolean; error?: string };
   addSKU: (item: SKUItem) => { success: boolean; error?: string };
-  deleteSKU: (skuCode: string) => void;
+  deleteSKU: (skuCode: string) => { success: boolean; error?: string };
   syncAllSkuNames: () => void;
   addCustomer: (cust: Omit<Customer, 'id'>) => Customer;
   updateCustomer: (id: string, updates: Partial<Customer>) => void;
@@ -1428,16 +1420,10 @@ export const AppProvider: React.FC<{
     const custKotaTrimmed = (orderData.customerKota || 'Jakarta').trim();
 
     if (custNamaTrimmed || normOrderPhone) {
-      const existingCust = customersRef.current.find((c) => {
-        if (orderData.customerId && c.id === orderData.customerId) return true;
-        const normExistingPhone = normalizePhone(c.noHp);
-        if (normOrderPhone.length >= 8 && normExistingPhone.length >= 8 && normExistingPhone === normOrderPhone) {
-          return true;
-        }
-        if (custNamaTrimmed && c.nama.trim().toLowerCase() === custNamaTrimmed.toLowerCase()) {
-          return true;
-        }
-        return false;
+      const existingCust = findOrderCustomer(customersRef.current, {
+        customerId: orderData.customerId,
+        nama: custNamaTrimmed,
+        hp: custHpTrimmed,
       });
 
       if (!existingCust) {
@@ -3349,12 +3335,16 @@ export const AppProvider: React.FC<{
     return { success: true };
   };
 
-  const deleteSKU = (skuCode: string) => {
+  const deleteSKU = (skuCode: string): { success: boolean; error?: string } => {
+    const stock = stockSummaryMemo[skuCode];
+    const blocker = stock ? skuDeletionBlocker(skuCode, stock) : null;
+    if (blocker) return { success: false, error: blocker };
     const target = skusRef.current.find((s) => s.sku === skuCode);
     const next = skusRef.current.filter((s) => s.sku !== skuCode);
     skusRef.current = next;
     setSkus(next);
     logAudit('Master Data', 'Hapus SKU', `SKU ${skuCode} (${target?.name || ''}) dihapus dari master`);
+    return { success: true };
   };
 
   const addCustomer = useCallback((cust: Omit<Customer, 'id'>): Customer => {
@@ -3515,7 +3505,12 @@ export const AppProvider: React.FC<{
 
       if (normOrdPhone && normOrdPhone.length >= 8 && phoneMap.has(normOrdPhone)) {
         matchedCust = phoneMap.get(normOrdPhone);
-      } else if (ordName && nameMap.has(ordName.toLowerCase())) {
+      } else if (
+        ordName &&
+        nameMap.has(ordName.toLowerCase()) &&
+        // Nama sama tapi nomor HP berbeda = orang berbeda
+        (!normOrdPhone || normOrdPhone.length < 8 || normalizePhone(nameMap.get(ordName.toLowerCase())!.noHp).length < 8)
+      ) {
         matchedCust = nameMap.get(ordName.toLowerCase());
       } else if (ord.customerId && idMap.has(ord.customerId)) {
         const candidate = idMap.get(ord.customerId);
@@ -3696,7 +3691,12 @@ export const AppProvider: React.FC<{
 
       if (normOrdPhone && normOrdPhone.length >= 8 && phoneMap.has(normOrdPhone)) {
         matched = phoneMap.get(normOrdPhone);
-      } else if (ordName && nameMap.has(ordName.toLowerCase())) {
+      } else if (
+        ordName &&
+        nameMap.has(ordName.toLowerCase()) &&
+        // Nama sama tapi nomor HP berbeda = orang berbeda
+        (!normOrdPhone || normOrdPhone.length < 8 || normalizePhone(nameMap.get(ordName.toLowerCase())!.noHp).length < 8)
+      ) {
         matched = nameMap.get(ordName.toLowerCase());
       } else if (ord.customerId && idMap.has(ord.customerId)) {
         const cand = idMap.get(ord.customerId);
