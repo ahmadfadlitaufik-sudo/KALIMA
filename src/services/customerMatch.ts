@@ -39,3 +39,54 @@ export const findOrderCustomer = <C extends { id: string; nama: string; noHp?: s
     return !hasPhone || !otherHasPhone;
   });
 };
+
+type MergeableCustomer = {
+  id: string;
+  nama: string;
+  noHp?: string;
+  kota?: string;
+  alamat?: string;
+  catatan?: string;
+  kategoriManual?: string;
+  tipe?: string;
+  resellerIdRef?: string;
+};
+
+/**
+ * Gabungkan pelanggan yang nomor HP-nya sama ke pelanggan pertama, lengkapi data yang kosong, dan tautkan ulang order-nya.
+ * Daftar masukan tidak diubah.
+ */
+export const mergeCustomersByPhone = <C extends MergeableCustomer, O extends { customerId?: string; customerNama: string }>(
+  customers: C[],
+  orders: O[],
+): { customers: C[]; orders: O[]; mergedCount: number } => {
+  const masterByPhone = new Map<string, C>();
+  const masterIdOf = new Map<string, string>();
+  const result: C[] = [];
+  for (const cust of customers) {
+    const phone = normalizePhone(cust.noHp);
+    const master = phone.length >= MIN_PHONE_DIGITS ? masterByPhone.get(phone) : undefined;
+    if (!master) {
+      const copy = { ...cust };
+      if (phone.length >= MIN_PHONE_DIGITS) masterByPhone.set(phone, copy);
+      result.push(copy);
+      continue;
+    }
+    masterIdOf.set(cust.id, master.id);
+    if ((!master.kota || master.kota === 'Jakarta') && cust.kota) master.kota = cust.kota;
+    if (!master.alamat && cust.alamat) master.alamat = cust.alamat;
+    if (!master.catatan && cust.catatan) master.catatan = cust.catatan;
+    if (cust.kategoriManual && !master.kategoriManual) {
+      master.kategoriManual = cust.kategoriManual;
+      master.tipe = cust.tipe;
+    }
+    if (cust.resellerIdRef && !master.resellerIdRef) master.resellerIdRef = cust.resellerIdRef;
+  }
+  const byId = new Map(result.map((c) => [c.id, c]));
+  const relinked = orders.map((order) => {
+    const masterId = order.customerId ? masterIdOf.get(order.customerId) : undefined;
+    if (!masterId) return order;
+    return { ...order, customerId: masterId, customerNama: byId.get(masterId)?.nama || order.customerNama };
+  });
+  return { customers: result, orders: relinked, mergedCount: masterIdOf.size };
+};

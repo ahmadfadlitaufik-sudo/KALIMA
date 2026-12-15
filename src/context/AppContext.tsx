@@ -11,7 +11,7 @@ import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver
 import { repairMissingHpp } from '../services/hppRepair';
 import { nextDocNumber } from '../services/docNumber';
 import { skuDeletionBlocker } from '../services/skuCatalog';
-import { findOrderCustomer, normalizePhone } from '../services/customerMatch';
+import { findOrderCustomer, mergeCustomersByPhone, normalizePhone } from '../services/customerMatch';
 import { buildOrderItems } from '../services/orderItems';
 import { allocateResellerPayment, renameResellerLocation, returTitipMovements } from '../services/resellerConsignment';
 import { CashEntry, applyCashEntries, cancelledOrderFeeRefunds, paymentCorrection, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
@@ -3400,13 +3400,11 @@ export const AppProvider: React.FC<{
       alamat?: string;
     }
   ): { success: boolean; reseller?: Reseller } => {
-    const cust = customers.find((c) => c.id === customerId);
+    const cust = customersRef.current.find((c) => c.id === customerId);
     if (!cust) return { success: false };
 
-    // Check if already in resellers
-    const existingReseller = resellers.find(
-      (r) => r.id === cust.resellerIdRef || r.nama.toLowerCase() === cust.nama.toLowerCase() || r.noHp === cust.noHp
-    );
+    // Mitra yang sudah ada: tautan id, lalu nomor HP; nama hanya bila salah satu tanpa HP
+    const existingReseller = findOrderCustomer(resellersRef.current, { customerId: cust.resellerIdRef, nama: cust.nama, hp: cust.noHp });
 
     let newReseller: Reseller;
 
@@ -3420,9 +3418,8 @@ export const AppProvider: React.FC<{
         jadwalSetoran: resellerData?.jadwalSetoran || existingReseller.jadwalSetoran || 'Setiap Hari Senin',
         alamat: resellerData?.alamat || cust.alamat || existingReseller.alamat || cust.kota,
       };
-      setResellers((prev) =>
-        prev.map((r) => (r.id === existingReseller.id ? newReseller : r))
-      );
+      resellersRef.current = resellersRef.current.map((r) => (r.id === existingReseller.id ? newReseller : r));
+      setResellers(resellersRef.current);
     } else {
       // Create new reseller entry
       newReseller = {
@@ -3437,23 +3434,23 @@ export const AppProvider: React.FC<{
         jadwalSetoran: resellerData?.jadwalSetoran || 'Setiap Hari Senin',
         alamat: resellerData?.alamat || cust.alamat || cust.kota || '-',
       };
-      setResellers((prev) => [newReseller, ...prev]);
+      resellersRef.current = [newReseller, ...resellersRef.current];
+      setResellers(resellersRef.current);
     }
 
     // Update customer status to Reseller
-    setCustomers((prev) =>
-      prev.map((c) =>
-        c.id === customerId
-          ? {
-              ...c,
-              tipe: 'Reseller',
-              resellerIdRef: newReseller.id,
-              diskonKhusus: resellerData?.diskonPersen ?? 20,
-              alamat: resellerData?.alamat || c.alamat,
-            }
-          : c
-      )
+    customersRef.current = customersRef.current.map((c) =>
+      c.id === customerId
+        ? {
+            ...c,
+            tipe: 'Reseller',
+            resellerIdRef: newReseller.id,
+            diskonKhusus: resellerData?.diskonPersen ?? 20,
+            alamat: resellerData?.alamat || c.alamat,
+          }
+        : c,
     );
+    setCustomers(customersRef.current);
 
     logAudit('Reseller', 'Upgrade Customer ke Mitra', `Customer ${cust.nama} (${cust.noHp}) resmi ditetapkan sebagai Mitra/Reseller [Level: ${newReseller.level}, Diskon: ${newReseller.diskonPersen}%]`);
 
@@ -3565,64 +3562,19 @@ export const AppProvider: React.FC<{
   };
 
   const mergeDuplicateCustomers = (): { mergedCount: number } => {
-    let mergedCount = 0;
-    const phoneToMaster = new Map<string, Customer>();
-    const oldIdToMasterId = new Map<string, string>();
-    const consolidatedList: Customer[] = [];
-
-    customers.forEach((cust) => {
-      const normPhone = normalizePhone(cust.noHp);
-      if (normPhone && normPhone.length >= 8) {
-        if (phoneToMaster.has(normPhone)) {
-          const master = phoneToMaster.get(normPhone)!;
-          oldIdToMasterId.set(cust.id, master.id);
-          mergedCount++;
-          // Merge missing attributes into master
-          if (!master.noHp && cust.noHp) master.noHp = cust.noHp;
-          if ((!master.kota || master.kota === 'Jakarta') && cust.kota) master.kota = cust.kota;
-          if (!master.alamat && cust.alamat) master.alamat = cust.alamat;
-          if (!master.catatan && cust.catatan) master.catatan = cust.catatan;
-          if (cust.kategoriManual && !master.kategoriManual) {
-            master.kategoriManual = cust.kategoriManual;
-            master.tipe = cust.tipe;
-          }
-          if (cust.resellerIdRef && !master.resellerIdRef) {
-            master.resellerIdRef = cust.resellerIdRef;
-          }
-        } else {
-          phoneToMaster.set(normPhone, cust);
-          consolidatedList.push(cust);
-        }
-      } else {
-        consolidatedList.push(cust);
-      }
-    });
-
-    if (mergedCount > 0) {
-      setCustomers(consolidatedList);
-      // Re-link only orders that had the specific duplicate customer ID
-      setOrders((prevOrders) =>
-        prevOrders.map((ord) => {
-          if (ord.customerId && oldIdToMasterId.has(ord.customerId)) {
-            const masterId = oldIdToMasterId.get(ord.customerId)!;
-            const master = consolidatedList.find((c) => c.id === masterId);
-            return {
-              ...ord,
-              customerId: masterId,
-              customerNama: master?.nama || ord.customerNama,
-            };
-          }
-          return ord;
-        })
-      );
+    const merged = mergeCustomersByPhone(customersRef.current, ordersRef.current);
+    if (merged.mergedCount > 0) {
+      customersRef.current = merged.customers;
+      setCustomers(merged.customers);
+      ordersRef.current = merged.orders;
+      setOrders(merged.orders);
       logAudit(
         'Master Data',
         'Penggabungan Duplikat Customer',
-        `Berhasil menggabungkan ${mergedCount} customer dengan nomor HP yang sama.`
+        `Berhasil menggabungkan ${merged.mergedCount} customer dengan nomor HP yang sama.`
       );
     }
-
-    return { mergedCount };
+    return { mergedCount: merged.mergedCount };
   };
 
   const syncCustomersFromOrders = (): { count: number; mergedCount: number } => {
