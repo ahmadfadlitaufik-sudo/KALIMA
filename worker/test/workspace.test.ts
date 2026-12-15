@@ -173,6 +173,36 @@ describe('workspace API', () => {
       expect(ownerSees.docs.finance.data).toMatchObject({ fixedAssets: [{ id: 'f1' }] });
     });
 
+    it('lets admins add cash-book entries and tick reconciliation, but not change or delete existing ones', async () => {
+      const ownerCookie = await setupOwner();
+      const m1 = { id: 'm1', jumlah: 500, tipe: 'masuk', kategori: 'Saldo Awal' };
+      const m2 = { id: 'm2', jumlah: 70, tipe: 'keluar', kategori: 'Biaya' };
+      await put(ownerCookie, 'finance', { cashMutations: [m2, m1] });
+      const adminCookie = await createAdmin();
+
+      await put(adminCookie, 'finance', {
+        cashMutations: [
+          { id: 'm3', jumlah: 20, tipe: 'masuk', kategori: 'Pendapatan Lain-lain' },
+          { ...m1, jumlah: 5, isReconciled: true, reconciledAt: '2026-12-15T01:00:00.000Z' },
+        ],
+      });
+
+      expect(await storedData('finance')).toEqual({
+        cashMutations: [
+          { id: 'm3', jumlah: 20, tipe: 'masuk', kategori: 'Pendapatan Lain-lain' },
+          { ...m1, isReconciled: true, reconciledAt: '2026-12-15T01:00:00.000Z' },
+          m2,
+        ],
+      });
+    });
+
+    it('still lets the owner rewrite the cash book', async () => {
+      const ownerCookie = await setupOwner();
+      await put(ownerCookie, 'finance', { cashMutations: [{ id: 'm1', jumlah: 500 }] });
+      await put(ownerCookie, 'finance', { cashMutations: [{ id: 'm1', jumlah: 5 }] });
+      expect(await storedData('finance')).toEqual({ cashMutations: [{ id: 'm1', jumlah: 5 }] });
+    });
+
     it('only appends to the audit log and stamps new entries with the saver', async () => {
       const ownerCookie = await setupOwner();
       await put(ownerCookie, 'audit_logs', { auditLogs: [{ id: 'a1', userName: 'Fadli', userRole: 'owner', detail: 'asli' }] });

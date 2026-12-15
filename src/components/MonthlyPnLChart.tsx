@@ -126,6 +126,14 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
       monthMap[m].opex += b.jumlah || 0;
     });
 
+    // Dana order batal yang ditahan (tidak direfund)
+    orders.forEach((o) => {
+      if (o.statusOrder !== 'batal' || !(o.danaDitahan && o.danaDitahan > 0)) return;
+      const m = (o.tanggalBatal || o.tanggal || '').substring(0, 7);
+      if (!monthMap[m]) return;
+      monthMap[m].otherIncome += o.danaDitahan;
+    });
+
     // Pendapatan lain dari kas manual
     cashMutations.forEach((mut) => {
       if (mut.pos !== 'pendapatan_lain' || !mut.tanggal || mut.tanggal.length < 7) return;

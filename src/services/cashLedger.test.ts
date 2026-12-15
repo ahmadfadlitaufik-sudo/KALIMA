@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCashEntries, cashPosTotal, currentPeriodProfit, manualCashCategory, nextJournalNo, opexEditEntries, purchaseOrderPosition, reversalEntries } from './cashLedger';
+import { applyCashEntries, cashPosTotal, currentPeriodProfit, manualCashCategory, nextJournalNo, opexEditEntries, pickPaymentAccount, purchaseOrderPosition, retainedCancelledIncome, reversalEntries } from './cashLedger';
 
 const account = (id: string, saldo: number) => ({ id, nama: id.toUpperCase(), tipe: 'bank' as const, saldo });
 const entry = (accountId: string, tipe: 'masuk' | 'keluar', jumlah: number) => ({
@@ -122,5 +122,37 @@ describe('purchaseOrderPosition', () => {
     expect(purchaseOrderPosition([po('diterima_sebagian', 300, 5)])).toEqual({ hutangVendor: 200, uangMukaVendor: 0 });
     expect(purchaseOrderPosition([po('diterima_sebagian', 800, 5)])).toEqual({ hutangVendor: 0, uangMukaVendor: 300 });
     expect(purchaseOrderPosition([po('batal', 300)])).toEqual({ hutangVendor: 0, uangMukaVendor: 0 });
+  });
+});
+
+describe('pickPaymentAccount', () => {
+  const accounts = [
+    { id: 'kas', nama: 'Kas Tunai', tipe: 'tunai', isDefault: false },
+    { id: 'bsi', nama: 'BSI Kalima', tipe: 'bank', isDefault: true },
+    { id: 'bca', nama: 'BCA Bisnis', tipe: 'bank' },
+  ];
+  it('uses the chosen account first', () => {
+    expect(pickPaymentAccount(accounts, 'kas', 'Transfer BCA')?.id).toBe('kas');
+  });
+  it('matches the payment method when no account was chosen', () => {
+    expect(pickPaymentAccount(accounts, undefined, 'Transfer BCA')?.id).toBe('bca');
+    expect(pickPaymentAccount(accounts, '', 'Tunai')?.id).toBe('kas');
+  });
+  it('falls back to the main account instead of skipping the cash entry', () => {
+    expect(pickPaymentAccount(accounts, undefined, 'Transfer Mandiri')?.id).toBe('bsi');
+    expect(pickPaymentAccount(accounts, 'hilang', 'QRIS')?.id).toBe('bsi');
+  });
+});
+
+describe('retainedCancelledIncome', () => {
+  const order = (statusOrder: string, danaDitahan: number | undefined, tanggal: string, tanggalBatal?: string) => ({ statusOrder, danaDitahan, tanggal, tanggalBatal });
+  it('counts money kept from cancelled orders on the cancellation date', () => {
+    const orders = [order('batal', 300, '2026-11-28', '2026-12-02'), order('batal', 200, '2026-12-05'), order('selesai', 999, '2026-12-05'), order('batal', undefined, '2026-12-06')];
+    expect(retainedCancelledIncome(orders, { start: '2026-12-01', end: '2026-12-31' })).toBe(500);
+    expect(retainedCancelledIncome(orders, { end: '2026-11-30' })).toBe(0);
+  });
+
+  it('is part of the balance-sheet profit', () => {
+    expect(currentPeriodProfit([{ tanggal: '2026-12-01', tanggalBatal: '2026-12-02', statusOrder: 'batal', totalTagihan: 1000, danaDitahan: 250 }], [], [], '2026-12-01')).toBe(250);
   });
 });

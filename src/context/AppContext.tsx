@@ -9,7 +9,7 @@ import { ListSnapshot, mergeList, mergeValue } from '../services/threeWayMerge';
 import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
 import { repairMissingHpp } from '../services/hppRepair';
-import { CashEntry, applyCashEntries, nextJournalNo, opexEditEntries, reversalEntries } from '../services/cashLedger';
+import { CashEntry, applyCashEntries, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
 
 /** Selang cek perubahan data di server (ms) selama tab terlihat. */
 const POLL_INTERVAL_MS = 5000;
@@ -203,7 +203,7 @@ interface AppContextType {
   deleteOrder: (orderId: string) => void;
 
   requestCancelOrder: (orderId: string, reason: string) => void;
-  approveCancelOrder: (orderId: string) => void;
+  approveCancelOrder: (orderId: string, danaDitahan?: number) => void;
   rejectCancelOrder: (orderId: string) => void;
   recordPayment: (orderId: string, amount: number, method: string, catatan?: string, accountId?: string) => void;
 
@@ -1767,7 +1767,7 @@ export const AppProvider: React.FC<{
     saveOrdersToCloud(nextOrders);
   };
 
-  const approveCancelOrder = (orderId: string) => {
+  const approveCancelOrder = (orderId: string, danaDitahan = 0) => {
     if (!isOwner) return;
     const targetOrder = ordersRef.current.find((o) => o.id === orderId);
     if (!targetOrder) return;
@@ -1788,7 +1788,13 @@ export const AppProvider: React.FC<{
 
     const nextOrders = ordersRef.current.map((ord) =>
       ord.id === orderId
-        ? { ...ord, statusOrder: 'batal' as OrderStatus, sisaPiutang: 0 }
+        ? {
+            ...ord,
+            statusOrder: 'batal' as OrderStatus,
+            sisaPiutang: 0,
+            tanggalBatal: todayStr,
+            ...(danaDitahan > 0 ? { danaDitahan: Math.min(danaDitahan, ord.totalTerbayar) } : {}),
+          }
         : ord
     );
     const nextMovements = [...restoreMovements, ...stockMovementsRef.current];
@@ -1835,19 +1841,8 @@ export const AppProvider: React.FC<{
     setOrders(nextOrders);
 
     // Otomatis catat mutasi kas masuk ke akun terkait jika ada
-    let accToCredit = accountId ? cashAccounts.find((a) => a.id === accountId) : undefined;
-    if (!accToCredit) {
-      const lowerMethod = method.toLowerCase();
-      if (lowerMethod.includes('bca')) {
-        accToCredit = cashAccounts.find((a) => a.nama.toLowerCase().includes('bca'));
-      } else if (lowerMethod.includes('mandiri')) {
-        accToCredit = cashAccounts.find((a) => a.nama.toLowerCase().includes('mandiri'));
-      } else if (lowerMethod.includes('cash') || lowerMethod.includes('tunai') || lowerMethod.includes('cod')) {
-        accToCredit = cashAccounts.find((a) => a.tipe === 'tunai');
-      } else if (lowerMethod.includes('qris')) {
-        accToCredit = cashAccounts.find((a) => a.tipe === 'e-wallet');
-      }
-    }
+    // Akun dipilih → cocok metode bayar → akun utama; uang yang diterima selalu tercatat di buku kas
+    const accToCredit = pickPaymentAccount(cashAccountsRef.current, accountId, method);
 
     if (accToCredit) {
       postCashEntries([
@@ -2371,21 +2366,7 @@ export const AppProvider: React.FC<{
     });
 
     // Otomatis catat mutasi kas masuk ke akun terkait
-    let accToCredit = accountId ? cashAccounts.find((a) => a.id === accountId) : undefined;
-    if (!accToCredit) {
-      const lowerMethod = (metode || '').toLowerCase();
-      if (lowerMethod.includes('bca')) {
-        accToCredit = cashAccounts.find((a) => a.nama.toLowerCase().includes('bca'));
-      } else if (lowerMethod.includes('mandiri')) {
-        accToCredit = cashAccounts.find((a) => a.nama.toLowerCase().includes('mandiri'));
-      } else if (lowerMethod.includes('cash') || lowerMethod.includes('tunai') || lowerMethod.includes('cod')) {
-        accToCredit = cashAccounts.find((a) => a.tipe === 'tunai');
-      } else if (lowerMethod.includes('qris')) {
-        accToCredit = cashAccounts.find((a) => a.tipe === 'e-wallet');
-      } else {
-        accToCredit = cashAccounts.find((a) => a.isDefault) || cashAccounts[0];
-      }
-    }
+    const accToCredit = pickPaymentAccount(cashAccountsRef.current, accountId, metode || '');
 
     if (accToCredit) {
       postCashEntries([

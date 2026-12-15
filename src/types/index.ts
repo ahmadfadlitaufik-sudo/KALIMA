@@ -136,6 +136,10 @@ export interface Order {
   createdBy: string;
   cancellationReason?: string;
   cancellationRequestedBy?: string;
+  /** Tanggal order disetujui batal (YYYY-MM-DD). */
+  tanggalBatal?: string;
+  /** Bagian pembayaran order batal yang tidak dikembalikan ke pembeli; dihitung sebagai pendapatan lain. */
+  danaDitahan?: number;
 }
 
 export type StockMovementType = 

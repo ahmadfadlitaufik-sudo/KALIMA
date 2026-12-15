@@ -105,7 +105,16 @@ export const cashPosTotal = (
  * dihitung sejak tanggal saldo awal (kalau diisi). Order batal tidak dihitung.
  */
 export const currentPeriodProfit = (
-  orders: { tanggal: string; statusOrder: string; totalTagihan: number; ongkir?: number; totalHpp?: number; adminFeeAmount?: number }[],
+  orders: {
+    tanggal: string;
+    statusOrder: string;
+    totalTagihan: number;
+    ongkir?: number;
+    totalHpp?: number;
+    adminFeeAmount?: number;
+    danaDitahan?: number;
+    tanggalBatal?: string;
+  }[],
   opex: { tanggal: string; jumlah: number }[],
   mutations: { pos?: string; tanggal: string; jumlah: number }[],
   since?: string,
@@ -119,8 +128,21 @@ export const currentPeriodProfit = (
   for (const b of opex) {
     if (inPeriod(b.tanggal)) profit -= b.jumlah || 0;
   }
-  return profit + cashPosTotal(mutations, 'pendapatan_lain', { start: since });
+  return profit + cashPosTotal(mutations, 'pendapatan_lain', { start: since }) + retainedCancelledIncome(orders, { start: since });
 };
+
+/** Dana order batal yang tidak dikembalikan ke pembeli (pendapatan lain), menurut tanggal batal, dalam rentang inklusif. */
+export const retainedCancelledIncome = (
+  orders: { statusOrder: string; tanggal: string; tanggalBatal?: string; danaDitahan?: number }[],
+  range: { start?: string; end?: string },
+): number =>
+  orders.reduce((sum, o) => {
+    if (o.statusOrder !== 'batal' || !(o.danaDitahan && o.danaDitahan > 0)) return sum;
+    const date = o.tanggalBatal || o.tanggal;
+    if (range.start && date < range.start) return sum;
+    if (range.end && date > range.end) return sum;
+    return sum + o.danaDitahan;
+  }, 0);
 
 /**
  * Gerakan kas pembalik untuk data yang dihapus: total uang yang pernah digerakkan oleh mutasi
@@ -164,4 +186,31 @@ export const purchaseOrderPosition = (
     uangMukaVendor += Math.max(0, terbayar - nilaiDiterima);
   }
   return { hutangVendor, uangMukaVendor };
+};
+
+/**
+ * Akun penerima pembayaran: akun yang dipilih; kalau tidak ada, akun yang cocok dengan metode bayar;
+ * kalau tetap tidak ketemu, akun utama — supaya uang yang diterima selalu tercatat di buku kas.
+ */
+export const pickPaymentAccount = <A extends { id: string; nama: string; tipe: string; isDefault?: boolean }>(
+  accounts: A[],
+  accountId: string | undefined,
+  method: string,
+): A | undefined => {
+  const chosen = accountId ? accounts.find((a) => a.id === accountId) : undefined;
+  if (chosen) return chosen;
+  const lower = (method || '').toLowerCase();
+  const byName = (word: string) => accounts.find((a) => a.nama.toLowerCase().includes(word));
+  const matched = lower.includes('bca')
+    ? byName('bca')
+    : lower.includes('mandiri')
+      ? byName('mandiri')
+      : lower.includes('bsi')
+        ? byName('bsi')
+        : lower.includes('cash') || lower.includes('tunai') || lower.includes('cod')
+          ? accounts.find((a) => a.tipe === 'tunai')
+          : lower.includes('qris')
+            ? accounts.find((a) => a.tipe === 'e-wallet')
+            : undefined;
+  return matched ?? accounts.find((a) => a.isDefault) ?? accounts[0];
 };

@@ -32,7 +32,7 @@ import { CashBankSection } from '../components/CashBankSection';
 import { BalanceSheetSection } from '../components/BalanceSheetSection';
 import { MonthlyPnLChart } from '../components/MonthlyPnLChart';
 import { useCashBank } from '../hooks/useCashBank';
-import { cashPosTotal } from '../services/cashLedger';
+import { cashPosTotal, retainedCancelledIncome } from '../services/cashLedger';
 
 /** Jumlah baris per tampilan untuk daftar panjang (OPEX, piutang). */
 const LIST_PAGE_SIZE = 25;
@@ -273,10 +273,14 @@ export const FinanceView: React.FC = () => {
 
   /** Pendapatan lain dari kas masuk manual (bukan order) di periode yang difilter. */
   const otherIncome = useMemo(() => {
-    if (filterType === 'month') return cashPosTotal(cashMutations, 'pendapatan_lain', { start: `${selectedMonth}-01`, end: `${selectedMonth}-31` });
-    if (filterType === 'custom') return cashPosTotal(cashMutations, 'pendapatan_lain', { start: customStartDate || undefined, end: customEndDate || undefined });
-    return cashPosTotal(cashMutations, 'pendapatan_lain', {});
-  }, [cashMutations, filterType, selectedMonth, customStartDate, customEndDate]);
+    const range =
+      filterType === 'month'
+        ? { start: `${selectedMonth}-01`, end: `${selectedMonth}-31` }
+        : filterType === 'custom'
+          ? { start: customStartDate || undefined, end: customEndDate || undefined }
+          : {};
+    return cashPosTotal(cashMutations, 'pendapatan_lain', range) + retainedCancelledIncome(orders, range);
+  }, [cashMutations, orders, filterType, selectedMonth, customStartDate, customEndDate]);
 
   const netProfit = grossProfit - totalOpex + otherIncome;
 
@@ -666,7 +670,7 @@ export const FinanceView: React.FC = () => {
                 </div>
                 {otherIncome > 0 && (
                   <div className="flex justify-between text-slate-900">
-                    <span>(+) Pendapatan lain (kas manual)</span>
+                    <span>(+) Pendapatan lain (kas manual & dana batal ditahan)</span>
                     <span>Rp {otherIncome.toLocaleString('id-ID')}</span>
                   </div>
                 )}

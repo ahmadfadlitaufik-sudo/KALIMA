@@ -51,16 +51,63 @@ const appendAuditLogs = (incoming: DocData, stored: DocData | null, user: Sessio
   return { ...incoming, auditLogs: [...added, ...existing].slice(0, AUDIT_LOG_LIMIT) };
 };
 
+/** Kolom mutasi kas yang boleh diubah staf pada entri lama (centang rekonsiliasi). */
+const RECONCILIATION_FIELDS = ['isReconciled', 'reconciledSessionId', 'reconciledAt'];
+
+/**
+ * Buku kas untuk staf hanya bertambah: entri baru diterima, entri lama tidak bisa diubah/dihapus
+ * kecuali tanda rekonsiliasinya. Entri lama yang hilang dari kiriman dikembalikan di akhir daftar.
+ */
+const appendCashMutations = (incoming: DocData, stored: DocData | null): DocData => {
+  if (!Array.isArray(incoming.cashMutations)) {
+    return incoming;
+  }
+  const existing = Array.isArray(stored?.cashMutations) ? (stored!.cashMutations as DocData[]) : [];
+  const byId = new Map(existing.map((entry) => [String(entry?.id ?? ''), entry]));
+  const seen = new Set<string>();
+  const result: DocData[] = [];
+  for (const entry of incoming.cashMutations as unknown[]) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      continue;
+    }
+    const id = String((entry as DocData).id ?? '');
+    if (!id || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    const original = byId.get(id);
+    if (!original) {
+      result.push(entry as DocData);
+      continue;
+    }
+    const kept: DocData = { ...original };
+    for (const field of RECONCILIATION_FIELDS) {
+      if (field in (entry as DocData)) {
+        kept[field] = (entry as DocData)[field];
+      } else {
+        delete kept[field];
+      }
+    }
+    result.push(kept);
+  }
+  for (const entry of existing) {
+    if (!seen.has(String(entry?.id ?? ''))) {
+      result.push(entry);
+    }
+  }
+  return { ...incoming, cashMutations: result };
+};
+
 /** Data yang benar-benar disimpan, setelah aturan peran diterapkan pada kiriman user. */
 export const applyWritePolicy = (id: WorkspaceDocId, incoming: DocData, stored: DocData | null, user: SessionUser): DocData => {
   if (id === 'audit_logs') {
     return appendAuditLogs(incoming, stored, user);
   }
-  const protectedFields = isOwner(user) ? [] : OWNER_ONLY_FIELDS[id] ?? [];
-  if (protectedFields.length === 0) {
+  if (isOwner(user)) {
     return incoming;
   }
-  const result = { ...incoming };
+  const protectedFields = OWNER_ONLY_FIELDS[id] ?? [];
+  const result = id === 'finance' ? appendCashMutations(incoming, stored) : { ...incoming };
   for (const field of protectedFields) {
     if (stored && field in stored) {
       result[field] = stored[field];

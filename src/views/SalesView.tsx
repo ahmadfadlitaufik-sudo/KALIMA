@@ -100,6 +100,7 @@ export const SalesView: React.FC = () => {
   const [cancelReason, setCancelReason] = useState('');
   const [refundToCustomer, setRefundToCustomer] = useState<boolean>(true);
   const [refundAccountId, setRefundAccountId] = useState<string>('');
+  const [refundAmount, setRefundAmount] = useState<number>(0);
 
   // Payment Modal
   const [paymentModalOrder, setPaymentModalOrder] = useState<Order | null>(null);
@@ -248,22 +249,25 @@ export const SalesView: React.FC = () => {
     setCancelReason('');
     setRefundToCustomer(order.totalTerbayar > 0);
     setRefundAccountId(defaultAccount?.id || '');
+    setRefundAmount(order.totalTerbayar);
   };
 
   const handleConfirmCancel = (e: React.FormEvent) => {
     e.preventDefault();
     if (!cancelModalOrder) return;
     if (isOwner) {
-      if (refundToCustomer && cancelModalOrder.totalTerbayar > 0) {
+      // Refund boleh sebagian; sisanya ditahan dan dihitung sebagai pendapatan lain
+      const refund = refundToCustomer ? Math.min(Math.max(0, refundAmount), cancelModalOrder.totalTerbayar) : 0;
+      if (refund > 0) {
         handleSalesRefund({
           order: cancelModalOrder,
-          refundAmount: cancelModalOrder.totalTerbayar,
+          refundAmount: refund,
           accountId: refundAccountId || undefined,
           alasan: cancelReason || 'Dibatalkan oleh Owner',
         });
       }
       requestCancelOrder(cancelModalOrder.id, cancelReason || 'Dibatalkan oleh Owner');
-      approveCancelOrder(cancelModalOrder.id);
+      approveCancelOrder(cancelModalOrder.id, cancelModalOrder.totalTerbayar - refund);
     } else {
       requestCancelOrder(cancelModalOrder.id, cancelReason || 'Pengajuan pembatalan oleh CS');
     }
@@ -928,10 +932,23 @@ export const SalesView: React.FC = () => {
                       onChange={(e) => setRefundToCustomer(e.target.checked)}
                       className="rounded border-slate-300 text-amber-600 focus:ring-0"
                     />
-                    <span>Potong Saldo Kas/Bank (Refund Dana Rp {cancelModalOrder.totalTerbayar.toLocaleString('id-ID')})</span>
+                    <span>Kembalikan dana ke pembeli (sudah dibayar Rp {cancelModalOrder.totalTerbayar.toLocaleString('id-ID')})</span>
                   </label>
                   {refundToCustomer && (
                     <div>
+                      <label htmlFor="refund-amount" className="block text-xs text-amber-800 font-medium mb-1">
+                        Nominal dikembalikan (Rp):
+                      </label>
+                      <input
+                        id="refund-amount"
+                        type="number"
+                        min={1}
+                        max={cancelModalOrder.totalTerbayar}
+                        required
+                        value={refundAmount || ''}
+                        onChange={(e) => setRefundAmount(Number(e.target.value) || 0)}
+                        className="w-full bg-white border border-amber-200 rounded-xl p-2 mb-2 text-xs text-slate-800 font-mono font-semibold"
+                      />
                       <label className="block text-xs text-amber-800 font-medium mb-1">
                         Pilih Akun Kas/Bank untuk Dipotong:
                       </label>
@@ -947,9 +964,16 @@ export const SalesView: React.FC = () => {
                         ))}
                       </select>
                       <p className="text-xs text-amber-700 mt-1 font-medium">
-                        Saldo akun ini akan dipotong sebesar Rp {cancelModalOrder.totalTerbayar.toLocaleString('id-ID')}
+                        Saldo akun ini dipotong Rp {Math.min(refundAmount, cancelModalOrder.totalTerbayar).toLocaleString('id-ID')}
+                        {refundAmount < cancelModalOrder.totalTerbayar &&
+                          `; sisa Rp ${(cancelModalOrder.totalTerbayar - Math.max(0, refundAmount)).toLocaleString('id-ID')} ditahan dan dicatat sebagai pendapatan lain`}
                       </p>
                     </div>
+                  )}
+                  {!refundToCustomer && (
+                    <p className="text-xs text-amber-700 font-medium">
+                      Dana Rp {cancelModalOrder.totalTerbayar.toLocaleString('id-ID')} tidak dikembalikan; dicatat sebagai pendapatan lain.
+                    </p>
                   )}
                 </div>
               )}
