@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { askConfirm } from '../services/dialogStore';
 import {
   Truck,
@@ -358,7 +359,7 @@ export const PurchasesView: React.FC = () => {
             type="button"
             onClick={async () => {
               if (
-                await askConfirm(`${po.noPO} dihapus dari daftar PO. Stok yang sudah diterima dan pembayaran yang sudah tercatat tidak ikut terhapus.`, {
+                await askConfirm(`${po.noPO} dihapus dari daftar PO. Pembayaran yang sudah tercatat dikembalikan ke akun kas asalnya. Stok yang sudah diterima tidak ikut terhapus.`, {
                   title: 'Hapus PO?',
                   confirmLabel: 'Ya, hapus',
                   danger: true,
@@ -1261,7 +1262,7 @@ const CreatePOModal: React.FC<CreatePOModalProps> = ({
   onCreated,
 }) => {
   const { createPurchaseOrder } = useApp();
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
 
   const [vendorId, setVendorId] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -1635,7 +1636,7 @@ interface ShipPOModalProps {
 }
 
 const ShipPOModal: React.FC<ShipPOModalProps> = ({ isOpen, onClose, po, onSave }) => {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ekspedisi, setEkspedisi] = useState(po.ekspedisi || 'Dakota Cargo');
   const [noResi, setNoResi] = useState(po.noResi || '');
@@ -1788,7 +1789,7 @@ const ReceivePOModal: React.FC<ReceivePOModalProps> = ({
   currentUser,
   onReceived,
 }) => {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
 
   const [tanggalDiterima, setTanggalDiterima] = useState(todayStr);
   const [penerimaGudang, setPenerimaGudang] = useState(currentUser?.name || 'Staff Gudang');
@@ -2042,7 +2043,7 @@ const PaymentPOModal: React.FC<PaymentPOModalProps> = ({
   cashAccounts,
   onPay,
 }) => {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
   const [jumlahBayar, setJumlahBayar] = useState<number>(po.sisaHutang || 0);
   const [accountId, setAccountId] = useState(cashAccounts[0]?.id || '');
   const [tanggal, setTanggal] = useState(todayStr);

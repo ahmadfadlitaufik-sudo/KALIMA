@@ -1015,7 +1015,7 @@ export const SalesView: React.FC = () => {
               <div className="text-slate-500">Total: Rp {deleteModalOrder.totalTagihan.toLocaleString('id-ID')}</div>
             </div>
             <p className="text-xs text-rose-700 leading-relaxed">
-              Order ini dan mutasi stoknya dihapus permanen, jadi stoknya kembali. Pakai hanya untuk salah input atau order ganda; order yang sudah dibayar dibatalkan lewat tombol Batalkan.
+              Order ini dan mutasi stoknya dihapus permanen, jadi stoknya kembali. Uang yang tercatat masuk/keluar kas untuk order ini ikut dibalik. Pakai hanya untuk salah input atau order ganda; order yang sudah dibayar dibatalkan lewat tombol Batalkan.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button

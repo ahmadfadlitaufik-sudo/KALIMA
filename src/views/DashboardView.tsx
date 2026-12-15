@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -44,10 +45,7 @@ const RECENT_ORDER_COUNT = 5;
 
 const rupiah = (value: number): string => `Rp ${Math.round(value).toLocaleString('id-ID')}`;
 
-const todayIso = (): string => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
+const todayIso = (): string => toLocalDateString();
 
 /** Teks & tujuan tiap baris "Perlu Tindakan". */
 const ACTION_META: Record<ActionItemId, { label: string; hint: string; view: AppView; icon: React.ElementType; tone: string }> = {

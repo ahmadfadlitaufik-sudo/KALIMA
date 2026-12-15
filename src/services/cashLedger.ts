@@ -121,3 +121,47 @@ export const currentPeriodProfit = (
   }
   return profit + cashPosTotal(mutations, 'pendapatan_lain', { start: since });
 };
+
+/**
+ * Gerakan kas pembalik untuk data yang dihapus: total uang yang pernah digerakkan oleh mutasi
+ * berreferensi `referensi`, dihitung bersih per akun, lalu dibalik. Akun yang bersihnya nol dilewati.
+ */
+export const reversalEntries = (
+  mutations: { accountId: string; tipe: string; jumlah: number; referensi?: string }[],
+  referensi: string[],
+): { accountId: string; tipe: 'masuk' | 'keluar'; jumlah: number }[] => {
+  const refs = new Set(referensi);
+  const net = new Map<string, number>();
+  for (const m of mutations) {
+    if (!m.referensi || !refs.has(m.referensi)) continue;
+    net.set(m.accountId, (net.get(m.accountId) ?? 0) + (m.tipe === 'masuk' ? m.jumlah : -m.jumlah));
+  }
+  return [...net.entries()].filter(([, value]) => value !== 0).map(([accountId, value]) => ({ accountId, tipe: value > 0 ? 'keluar' : 'masuk', jumlah: Math.abs(value) }));
+};
+
+/** Nomor jurnal berikutnya untuk bulan `tanggal`: lanjut dari nomor terbesar bulan itu, jadi tidak dobel setelah ada yang dihapus. */
+export const nextJournalNo = (entries: { noJurnal: string }[], tanggal: string): string => {
+  const prefix = `JU-${tanggal.replace(/-/g, '').substring(0, 6)}-`;
+  const highest = entries.reduce((max, e) => (e.noJurnal.startsWith(prefix) ? Math.max(max, Number(e.noJurnal.slice(prefix.length)) || 0) : max), 0);
+  return `${prefix}${String(highest + 1).padStart(4, '0')}`;
+};
+
+/**
+ * Posisi PO di neraca. Hutang ke vendor baru ada untuk barang yang sudah diterima
+ * (sebanding qty diterima; status "diterima" = penuh). Bayaran yang melebihi nilai barang diterima = uang muka.
+ */
+export const purchaseOrderPosition = (
+  purchaseOrders: { statusPO: string; totalTagihan: number; jumlahTerbayar: number; totalQtyPesan: number; totalQtyDiterima: number }[],
+): { hutangVendor: number; uangMukaVendor: number } => {
+  let hutangVendor = 0;
+  let uangMukaVendor = 0;
+  for (const po of purchaseOrders) {
+    if (po.statusPO === 'batal') continue;
+    const receivedShare = po.statusPO === 'diterima' ? 1 : po.totalQtyPesan > 0 ? Math.min(1, Math.max(0, (po.totalQtyDiterima || 0) / po.totalQtyPesan)) : 0;
+    const nilaiDiterima = Math.round(po.totalTagihan * receivedShare);
+    const terbayar = po.jumlahTerbayar || 0;
+    hutangVendor += Math.max(0, nilaiDiterima - terbayar);
+    uangMukaVendor += Math.max(0, terbayar - nilaiDiterima);
+  }
+  return { hutangVendor, uangMukaVendor };
+};

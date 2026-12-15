@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { askConfirm, showNotice } from '../services/dialogStore';
 import { clearLocalBusinessData } from '../services/localCache';
 import { accountDeletionBlocker } from '../services/financeChecks';
@@ -8,7 +9,7 @@ import { ListSnapshot, mergeList, mergeValue } from '../services/threeWayMerge';
 import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
 import { repairMissingHpp } from '../services/hppRepair';
-import { CashEntry, applyCashEntries, opexEditEntries } from '../services/cashLedger';
+import { CashEntry, applyCashEntries, nextJournalNo, opexEditEntries, reversalEntries } from '../services/cashLedger';
 
 /** Selang cek perubahan data di server (ms) selama tab terlihat. */
 const POLL_INTERVAL_MS = 5000;
@@ -1331,7 +1332,7 @@ export const AppProvider: React.FC<{
       cashAccountsRef.current,
       entries.map((e) => ({
         ...e,
-        tanggal: e.tanggal || now.toISOString().split('T')[0],
+        tanggal: e.tanggal || toLocalDateString(now),
         waktu: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         dicatatOleh: currentUser.name,
       }))
@@ -1726,11 +1727,25 @@ export const AppProvider: React.FC<{
 
     const nextOrders = ordersRef.current.filter((o) => o.id !== orderId);
 
+    // Uang yang pernah masuk/keluar karena order ini dibalik, supaya saldo kas tidak menyimpan transaksi yang sudah tidak ada
+    const reversed = postCashEntries(
+      reversalEntries(cashMutationsRef.current, [`Order #${targetOrder.noOrder}`, `Batal #${targetOrder.noOrder}`]).map((e) => ({
+        ...e,
+        kategori: 'Koreksi Hapus Order',
+        deskripsi: `Pembalikan kas order #${targetOrder.noOrder} yang dihapus`,
+        referensi: `Hapus #${targetOrder.noOrder}`,
+      }))
+    );
+
     ordersRef.current = nextOrders;
     stockMovementsRef.current = nextMovements;
     setStockMovements(nextMovements);
     setOrders(nextOrders);
-    logAudit('Penjualan', 'Hapus Order', `Order ${targetOrder.noOrder} dihapus permanen dari sistem`);
+    logAudit(
+      'Penjualan',
+      'Hapus Order',
+      `Order ${targetOrder.noOrder} dihapus permanen dari sistem${reversed.length > 0 ? ` (kas dibalik: ${reversed.map((m) => `${m.accountNama} ${m.tipe === 'masuk' ? '+' : '-'}Rp ${m.jumlah.toLocaleString('id-ID')}`).join(', ')})` : ''}`
+    );
 
     saveOrdersToCloud(nextOrders, nextMovements);
   };
@@ -1758,7 +1773,7 @@ export const AppProvider: React.FC<{
     if (!targetOrder) return;
 
     // Restore stock movements
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateString();
     const restoreMovements: StockMovement[] = targetOrder.items.map((item, idx) => ({
       id: `sm-cancel-${orderId}-${idx}`,
       tanggal: todayStr,
@@ -1853,7 +1868,7 @@ export const AppProvider: React.FC<{
 
   // Restock (Barang Masuk)
   const recordRestock = (items: { sku: string; qty: number }[], sumber: string, catatan?: string) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateString();
     const newMovements: StockMovement[] = items.map((it, idx) => ({
       id: `sm-in-${Date.now()}-${idx}`,
       tanggal: todayStr,
@@ -1880,7 +1895,7 @@ export const AppProvider: React.FC<{
     const selisih = physicalCount - currentSystemStock;
     if (selisih === 0) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateString();
     const skuObj = skus.find((s) => s.sku === sku);
     const hppSatuan = skuObj?.hpp ?? 50000;
     const selisihNominal = selisih * hppSatuan;
@@ -1944,7 +1959,7 @@ export const AppProvider: React.FC<{
     alasanGlobal: string;
     tanggal?: string;
   }): { success: boolean; session?: StockOpnameSession; error?: string } => {
-    const todayStr = data.tanggal || new Date().toISOString().split('T')[0];
+    const todayStr = data.tanggal || toLocalDateString();
     const lokasi = data.lokasi || 'Gudang Utama';
 
     if (!data.items || data.items.length === 0) {
@@ -2041,7 +2056,7 @@ export const AppProvider: React.FC<{
 
   // Reject / Rusak
   const recordReject = (sku: string, qty: number, alasan: string) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateString();
     const movement: StockMovement = {
       id: `sm-rej-${Date.now()}`,
       tanggal: todayStr,
@@ -2078,7 +2093,7 @@ export const AppProvider: React.FC<{
       }
     }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateString();
     const noSurat = `SJ-TITIP-${todayStr.replace(/-/g, '').substring(2)}-${String(suratTitip.length + 1).padStart(3, '0')}`;
     const totalQty = items.reduce((sum, it) => sum + it.qty, 0);
     const totalNilai = items.reduce((sum, it) => sum + it.qty * it.hargaTitip, 0);
@@ -2150,7 +2165,7 @@ export const AppProvider: React.FC<{
     const reseller = resellers.find((r) => r.id === resellerId);
     if (!reseller) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateString();
     const noLaporan = `LAKU-TITIP-${todayStr.replace(/-/g, '').substring(2)}-${String(laporanTitipLaku.length + 1).padStart(2, '0')}`;
     let totalTagihan = 0;
 
@@ -2270,7 +2285,7 @@ export const AppProvider: React.FC<{
     const reseller = resellers.find((r) => r.id === resellerId);
     if (!reseller) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateString();
     const movements: StockMovement[] = [];
 
     items.forEach((it, i) => {
@@ -2455,7 +2470,7 @@ export const AppProvider: React.FC<{
       return { success: false, error: 'Minimal 1 item kaos/bahan harus dipilih dalam PO.' };
     }
 
-    const todayStr = data.tanggalPO || new Date().toISOString().split('T')[0];
+    const todayStr = data.tanggalPO || toLocalDateString();
     const poSeq = String(purchaseOrders.length + 1).padStart(3, '0');
     const noPO = `PO-KLM-${todayStr.replace(/-/g, '').substring(0, 6)}-${poSeq}`;
 
@@ -2557,7 +2572,7 @@ export const AppProvider: React.FC<{
       ]);
 
       // Otomatisasi Penjurnalan Akuntansi untuk Uang Muka / Pembayaran Awal PO
-      const journalNo = `JU-${todayStr.replace(/-/g, '').substring(0, 6)}-${String(journalEntries.length + 1).padStart(4, '0')}`;
+      const journalNo = nextJournalNo(journalEntries, todayStr);
       const initialJournal: JournalEntry = {
         id: `je-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
         noJurnal: journalNo,
@@ -2683,7 +2698,7 @@ export const AppProvider: React.FC<{
     const po = purchaseOrders.find((p) => p.id === id);
     if (!po) return { success: false, error: 'Purchase Order tidak ditemukan.' };
 
-    const todayStr = receiptData.tanggalDiterima || new Date().toISOString().split('T')[0];
+    const todayStr = receiptData.tanggalDiterima || toLocalDateString();
     const lokasiGudang = po.gudangTujuan || 'Gudang Utama';
 
     // Map received quantities to PO items
@@ -2776,12 +2791,15 @@ export const AppProvider: React.FC<{
     if (paymentData.jumlahBayar <= 0) {
       return { success: false, error: 'Nominal pembayaran harus lebih dari Rp 0.' };
     }
+    if (paymentData.jumlahBayar > po.sisaHutang) {
+      return { success: false, error: `Nominal melebihi sisa hutang PO (Rp ${po.sisaHutang.toLocaleString('id-ID')}).` };
+    }
 
     const newTerbayar = po.jumlahTerbayar + paymentData.jumlahBayar;
     const newSisa = Math.max(0, po.totalTagihan - newTerbayar);
     const newStatusBayar: PurchasePaymentStatus = newSisa === 0 ? 'lunas' : 'dp';
 
-    const todayStr = paymentData.tanggal || new Date().toISOString().split('T')[0];
+    const todayStr = paymentData.tanggal || toLocalDateString();
     const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
     // Update PO
@@ -2816,7 +2834,7 @@ export const AppProvider: React.FC<{
 
     // Otomatisasi Penjurnalan Akuntansi (Double-Entry Bookkeeping):
     // Mendebit akun 'Utang Dagang' (mengurangi kewajiban) & Mengkredit akun 'Kas/Bank' (mengurangi kas)
-    const journalNo = `JU-${todayStr.replace(/-/g, '').substring(0, 6)}-${String(journalEntries.length + 1).padStart(4, '0')}`;
+    const journalNo = nextJournalNo(journalEntries, todayStr);
     const paymentJournal: JournalEntry = {
       id: `je-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`,
       noJurnal: journalNo,
@@ -2867,7 +2885,20 @@ export const AppProvider: React.FC<{
     if (!po) return { success: false, error: 'PO tidak ditemukan' };
 
     setPurchaseOrders((prev) => prev.filter((p) => p.id !== id));
-    logAudit('Pengadaan', 'Hapus Purchase Order', `Menghapus PO #${po.noPO}`);
+    // Pembayaran PO yang dihapus dikembalikan ke akun kas asalnya
+    const reversed = postCashEntries(
+      reversalEntries(cashMutationsRef.current, [po.noPO]).map((e) => ({
+        ...e,
+        kategori: 'Koreksi Hapus PO',
+        deskripsi: `Pembalikan pembayaran PO #${po.noPO} yang dihapus`,
+        referensi: `Hapus ${po.noPO}`,
+      }))
+    );
+    logAudit(
+      'Pengadaan',
+      'Hapus Purchase Order',
+      `Menghapus PO #${po.noPO}${reversed.length > 0 ? ` (kas dibalik: ${reversed.map((m) => `${m.accountNama} +Rp ${m.jumlah.toLocaleString('id-ID')}`).join(', ')})` : ''}`
+    );
     return { success: true };
   };
 
@@ -2875,8 +2906,8 @@ export const AppProvider: React.FC<{
   const recordJournalEntry = (
     entryData: Omit<JournalEntry, 'id' | 'createdAt' | 'noJurnal' | 'isBalanced'>
   ): JournalEntry => {
-    const todayStr = entryData.tanggal || new Date().toISOString().split('T')[0];
-    const journalNo = `JU-${todayStr.replace(/-/g, '').substring(0, 6)}-${String(journalEntries.length + 1).padStart(4, '0')}`;
+    const todayStr = entryData.tanggal || toLocalDateString();
+    const journalNo = nextJournalNo(journalEntries, todayStr);
     const totalDebit = entryData.items.reduce((sum, item) => sum + (item.debit || 0), 0);
     const totalKredit = entryData.items.reduce((sum, item) => sum + (item.kredit || 0), 0);
     const newEntry: JournalEntry = {
@@ -3158,7 +3189,7 @@ export const AppProvider: React.FC<{
       return { success: false, error: 'Akun kas/bank tidak ditemukan.' };
     }
 
-    const todayStr = data.tanggalRekonsiliasi || new Date().toISOString().split('T')[0];
+    const todayStr = data.tanggalRekonsiliasi || toLocalDateString();
     const sessionCount = bankReconciliations.length + 1;
     const accCode = targetAcc.tipe === 'bank' ? (targetAcc.nama.toUpperCase().includes('BCA') ? 'BCA' : targetAcc.nama.toUpperCase().includes('MANDIRI') ? 'MANDIRI' : 'BANK') : 'KAS';
     const noRek = `REK-${accCode}-${todayStr.replace(/-/g, '').substring(2)}-${String(sessionCount).padStart(3, '0')}`;
@@ -3832,7 +3863,7 @@ export const AppProvider: React.FC<{
     if (activeStock > 0) {
       if (options?.returnStockToWarehouse || options?.force) {
         // Automatically return physical stock to Gudang Utama
-        const today = new Date().toISOString().split('T')[0];
+        const today = toLocalDateString();
         
         // Group remaining stock by SKU
         const skuQuantities: Record<string, number> = {};

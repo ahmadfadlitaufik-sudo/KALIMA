@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { sortNewestFirst } from '../services/financeLedger';
 import { accountDeletionBlocker } from '../services/financeChecks';
 import { askConfirm, showNotice } from '../services/dialogStore';
@@ -93,7 +94,7 @@ export const CashBankSection: React.FC = () => {
   const [trxDeskripsi, setTrxDeskripsi] = useState<string>('');
   const [trxReferensi, setTrxReferensi] = useState<string>('');
   const [trxTanggal, setTrxTanggal] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    toLocalDateString()
   );
 
   // Modal Transfer Antar Akun
@@ -262,7 +263,7 @@ export const CashBankSection: React.FC = () => {
     setTrxKategori(MANUAL_CASH_CATEGORIES[type][0].value);
     setTrxDeskripsi('');
     setTrxReferensi('');
-    setTrxTanggal(new Date().toISOString().split('T')[0]);
+    setTrxTanggal(toLocalDateString());
     setIsTransactionModalOpen(true);
   };
 
@@ -371,7 +372,7 @@ export const CashBankSection: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `buku_kas_bank_kalima_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `buku_kas_bank_kalima_${toLocalDateString()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

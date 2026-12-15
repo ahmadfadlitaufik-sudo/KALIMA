@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { receivableAging, sortNewestFirst } from '../services/financeLedger';
 import { missingHppSkus, monthLabelId, oldestFirst, receivableReminder } from '../services/financeChecks';
 import { latestOrderMonth } from '../services/salesPeriod';
@@ -60,7 +61,7 @@ export const FinanceView: React.FC = () => {
   // Tab: 'kas_bank' | 'pl_opex' | 'piutang' | 'neraca'
   const [activeTab, setActiveTab] = useState<'kas_bank' | 'pl_opex' | 'piutang' | 'neraca'>('kas_bank');
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
   const currentMonthStr = todayStr.substring(0, 7);
 
   // Active filter type: 'month' | 'custom' | 'all'
@@ -353,7 +354,7 @@ export const FinanceView: React.FC = () => {
       : opexKategori;
 
     addBiayaOperasional({
-      tanggal: new Date().toISOString().split('T')[0],
+      tanggal: toLocalDateString(),
       kategori: finalCategory,
       deskripsi: opexDeskripsi || finalCategory,
       jumlah: opexJumlah,

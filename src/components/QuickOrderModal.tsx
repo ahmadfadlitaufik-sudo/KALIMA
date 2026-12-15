@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import {
   X,
   Plus,
@@ -295,13 +296,13 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
       // Auto set 7 days default
       const d = new Date();
       d.setDate(d.getDate() + 7);
-      setJatuhTempo(d.toISOString().split('T')[0]);
+      setJatuhTempo(toLocalDateString(d));
     } else {
       // Sebagian (DP 50%)
       setTotalTerbayar(Math.round(totalTagihan / 2));
       const d = new Date();
       d.setDate(d.getDate() + 7);
-      setJatuhTempo(d.toISOString().split('T')[0]);
+      setJatuhTempo(toLocalDateString(d));
     }
   };
 
@@ -398,7 +399,7 @@ export const QuickOrderModal = React.memo<QuickOrderModalProps>(function QuickOr
     defaultDueDate.setDate(defaultDueDate.getDate() + 7);
     const finalJatuhTempo =
       statusBayar !== 'lunas'
-        ? jatuhTempo || defaultDueDate.toISOString().split('T')[0]
+        ? jatuhTempo || toLocalDateString(defaultDueDate)
         : undefined;
 
     setIsSubmitting(true);

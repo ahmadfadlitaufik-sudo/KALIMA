@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { askConfirm, showNotice } from '../services/dialogStore';
 import { stockValue } from '../services/dashboardMetrics';
-import { cashPosTotal, currentPeriodProfit } from '../services/cashLedger';
+import { cashPosTotal, currentPeriodProfit, purchaseOrderPosition } from '../services/cashLedger';
 import {
   Scale,
   DollarSign,
@@ -73,7 +74,7 @@ export const BalanceSheetSection: React.FC = () => {
     logAudit,
   } = useApp();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
   const [periodeTanggal, setPeriodeTanggal] = useState<string>(todayStr);
 
   // Sub-navigation view: 'neraca' | 'jurnal' | 'buku_besar'
@@ -142,16 +143,9 @@ export const BalanceSheetSection: React.FC = () => {
   }, [skus, stockSummary]);
 
   // 4. UANG MUKA PEMBELIAN / VENDOR DP (PREPAID TO SUPPLIER)
-  const totalUangMukaVendor = useMemo(() => {
-    let totalDP = 0;
-    purchaseOrders.forEach((po) => {
-      // If PO is not yet received and down payment has been made
-      if (po.statusPO !== 'diterima' && po.statusPO !== 'batal') {
-        totalDP += po.jumlahTerbayar || 0;
-      }
-    });
-    return totalDP + (config.uangMukaLainnya || 0);
-  }, [purchaseOrders, config.uangMukaLainnya]);
+  // Hutang vendor hanya untuk barang yang sudah diterima; bayaran di muka = uang muka (aset)
+  const poPosition = useMemo(() => purchaseOrderPosition(purchaseOrders), [purchaseOrders]);
+  const totalUangMukaVendor = poPosition.uangMukaVendor + (config.uangMukaLainnya || 0);
 
   // TOTAL ASET LANCAR
   const totalAsetLancar = useMemo(() => {
@@ -178,12 +172,7 @@ export const BalanceSheetSection: React.FC = () => {
 
   // 6. KEWAJIBAN LANCAR / HUTANG (LIABILITIES)
   const liabilitiesSummary = useMemo(() => {
-    let hutangVendor = 0;
-    purchaseOrders.forEach((po) => {
-      if (po.statusPO !== 'batal') {
-        hutangVendor += po.sisaHutang || 0;
-      }
-    });
+    const hutangVendor = poPosition.hutangVendor;
 
     const hutangBiaya = config.hutangBiayaLainnya || 0;
     const totalKewajiban = hutangVendor + hutangBiaya;
@@ -193,7 +182,7 @@ export const BalanceSheetSection: React.FC = () => {
       hutangBiaya,
       totalKewajiban,
     };
-  }, [purchaseOrders, config.hutangBiayaLainnya]);
+  }, [poPosition, config.hutangBiayaLainnya]);
 
   // 7. LABA BERSIH PERIODE BERJALAN — sejak tanggal saldo awal (kalau diisi), supaya cocok dengan kas yang mulai dicatat saat itu
   const saldoAwalSejak = config.tanggalSaldoAwal || undefined;
@@ -1904,7 +1893,7 @@ const FixedAssetFormModal: React.FC<FixedAssetFormModalProps> = ({
   onSave,
   onDelete,
 }) => {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
   const [nama, setNama] = useState(editingAsset?.nama || '');
   const [kategori, setKategori] = useState<FixedAssetCategory>(editingAsset?.kategori || 'Peralatan & Mesin Produksi');
   const [tanggalPerolehan, setTanggalPerolehan] = useState(editingAsset?.tanggalPerolehan || todayStr);

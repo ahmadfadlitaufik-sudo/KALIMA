@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { askConfirm, showNotice } from '../services/dialogStore';
 import * as XLSX from 'xlsx';
 import {
@@ -16,9 +17,9 @@ import { backupSummary, parseAmount, skuRowProblem } from '../services/importChe
 
 // Helper to normalize any date input (DD/MM/YYYY, DD-MM-YYYY, Excel serial, etc.) to YYYY-MM-DD
 function normalizeDateToISO(raw: any): string {
-  if (!raw) return new Date().toISOString().split('T')[0];
+  if (!raw) return toLocalDateString();
   const str = String(raw).trim();
-  if (!str) return new Date().toISOString().split('T')[0];
+  if (!str) return toLocalDateString();
 
   // Already YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
@@ -60,7 +61,7 @@ function normalizeDateToISO(raw: any): string {
     return d.toISOString().split('T')[0];
   }
 
-  return new Date().toISOString().split('T')[0];
+  return toLocalDateString();
 }
 
 const CARD = 'bg-white rounded-2xl border border-slate-200';
@@ -71,7 +72,7 @@ const PRIMARY_BUTTON =
   'segmented-pill-active inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 const DANGER_BUTTON =
   'inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-rose-700 hover:bg-rose-800 text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-const todayStamp = () => new Date().toISOString().split('T')[0];
+const todayStamp = () => toLocalDateString();
 
 export const ImportExportView: React.FC = () => {
   const {
@@ -439,7 +440,7 @@ export const ImportExportView: React.FC = () => {
 
           return {
             id: `mv-migrasi-${Date.now()}-${i}`,
-            tanggal: new Date().toISOString().split('T')[0],
+            tanggal: toLocalDateString(),
             sku: skuCode,
             tipe: 'masuk' as const,
             qty: qty,
@@ -617,7 +618,7 @@ export const ImportExportView: React.FC = () => {
 
         const newExpenses: any[] = [];
         rows.forEach((r, idx) => {
-          const rawDate = getCol(r, ['tanggal', 'date', 'tgl', 'waktu']) || new Date().toISOString().split('T')[0];
+          const rawDate = getCol(r, ['tanggal', 'date', 'tgl', 'waktu']) || toLocalDateString();
           const rawKode = String(getCol(r, ['kodeperkiraan', 'kode_perkiraan', 'kode', 'account_code', 'noakun'])).trim();
           const rawNamaPerkiraan = (getCol(r, ['namaperkiraan', 'nama_perkiraan', 'kategori', 'category', 'pos_biaya', 'jenis', 'tipe']) || '').trim();
           const rawDeskripsi = (getCol(r, ['deskripsi', 'keterangan', 'uraian', 'keperluan', 'catatan', 'nama', 'memo']) || '').trim();

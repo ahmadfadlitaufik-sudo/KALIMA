@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCashEntries, cashPosTotal, currentPeriodProfit, manualCashCategory, opexEditEntries } from './cashLedger';
+import { applyCashEntries, cashPosTotal, currentPeriodProfit, manualCashCategory, nextJournalNo, opexEditEntries, purchaseOrderPosition, reversalEntries } from './cashLedger';
 
 const account = (id: string, saldo: number) => ({ id, nama: id.toUpperCase(), tipe: 'bank' as const, saldo });
 const entry = (accountId: string, tipe: 'masuk' | 'keluar', jumlah: number) => ({
@@ -84,5 +84,43 @@ describe('currentPeriodProfit', () => {
 
   it('counts everything when no opening date is set', () => {
     expect(currentPeriodProfit(orders, opex, mutations)).toBe(2 * (1000 - 600 - 50) - 100 + 15);
+  });
+});
+
+describe('reversalEntries', () => {
+  const m = (accountId: string, tipe: string, jumlah: number, referensi?: string) => ({ accountId, tipe, jumlah, referensi });
+  it('nets the cash a deleted record moved, per account, into one undoing movement each', () => {
+    const mutations = [
+      m('bsi', 'masuk', 500, 'Order #A1'),
+      m('bsi', 'keluar', 30, 'Order #A1'),
+      m('kas', 'masuk', 100, 'Order #A1'),
+      m('bsi', 'keluar', 100, 'Batal #A1'),
+      m('bsi', 'masuk', 999, 'Order #B2'),
+      m('kas', 'keluar', 100, 'Order #A1'),
+    ];
+    expect(reversalEntries(mutations, ['Order #A1', 'Batal #A1'])).toEqual([{ accountId: 'bsi', tipe: 'keluar', jumlah: 370 }]);
+  });
+
+  it('treats an outgoing transfer as money out', () => {
+    expect(reversalEntries([m('bsi', 'transfer', 50, 'PO-1')], ['PO-1'])).toEqual([{ accountId: 'bsi', tipe: 'masuk', jumlah: 50 }]);
+  });
+});
+
+describe('nextJournalNo', () => {
+  it('continues after the highest number of that month, even after deletions', () => {
+    const entries = [{ noJurnal: 'JU-202612-0001' }, { noJurnal: 'JU-202612-0004' }, { noJurnal: 'JU-202611-0009' }];
+    expect(nextJournalNo(entries, '2026-12-15')).toBe('JU-202612-0005');
+    expect(nextJournalNo(entries, '2027-01-02')).toBe('JU-202701-0001');
+  });
+});
+
+describe('purchaseOrderPosition', () => {
+  const po = (statusPO: string, jumlahTerbayar: number, totalQtyDiterima = 0) => ({ statusPO, totalTagihan: 1000, jumlahTerbayar, totalQtyPesan: 10, totalQtyDiterima });
+  it('owes the vendor only for goods already received; money paid ahead is a prepayment', () => {
+    expect(purchaseOrderPosition([po('dipesan', 300)])).toEqual({ hutangVendor: 0, uangMukaVendor: 300 });
+    expect(purchaseOrderPosition([po('diterima', 300, 10)])).toEqual({ hutangVendor: 700, uangMukaVendor: 0 });
+    expect(purchaseOrderPosition([po('diterima_sebagian', 300, 5)])).toEqual({ hutangVendor: 200, uangMukaVendor: 0 });
+    expect(purchaseOrderPosition([po('diterima_sebagian', 800, 5)])).toEqual({ hutangVendor: 0, uangMukaVendor: 300 });
+    expect(purchaseOrderPosition([po('batal', 300)])).toEqual({ hutangVendor: 0, uangMukaVendor: 0 });
   });
 });

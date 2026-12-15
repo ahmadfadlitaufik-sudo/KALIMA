@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import {
   TrendingUp,
   TrendingDown,
@@ -486,7 +487,7 @@ export const MonthlySalesPerformanceChart: React.FC<MonthlySalesPerformanceChart
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `performa-penjualan-bulanan-kalima-${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `performa-penjualan-bulanan-kalima-${toLocalDateString()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

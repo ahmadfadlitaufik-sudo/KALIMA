@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { askConfirm } from '../services/dialogStore';
 import {
   Building2,
@@ -49,7 +50,7 @@ export const BankReconciliationModal: React.FC<BankReconciliationModalProps> = (
     isOwner,
   } = useApp();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toLocalDateString();
   const currentMonthStart = `${todayStr.substring(0, 7)}-01`;
 
   // Active View Tab: 'new_reconcile' | 'history'

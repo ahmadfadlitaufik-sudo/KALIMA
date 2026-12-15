@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import {
   X,
   Plus,
@@ -138,14 +139,14 @@ export const EditOrderModal = React.memo<EditOrderModalProps>(function EditOrder
       if (!jatuhTempo) {
         const d = new Date();
         d.setDate(d.getDate() + 7);
-        setJatuhTempo(d.toISOString().split('T')[0]);
+        setJatuhTempo(toLocalDateString(d));
       }
     } else {
       setTotalTerbayar(Math.round(totalTagihan / 2));
       if (!jatuhTempo) {
         const d = new Date();
         d.setDate(d.getDate() + 7);
-        setJatuhTempo(d.toISOString().split('T')[0]);
+        setJatuhTempo(toLocalDateString(d));
       }
     }
   };

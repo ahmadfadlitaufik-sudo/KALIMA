@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { useSearchHandoff } from '../hooks/useSearchHandoff';
 import { AlertCircle, CheckCircle2, ClipboardList, Edit2, Eye, PackagePlus, Plus, Search, Trash2, X } from 'lucide-react';
 import { stockValue } from '../services/dashboardMetrics';
@@ -36,7 +37,7 @@ const REJECT_REASONS = ['Sablon cacat', 'Jahitan rusak', 'Noda / kotor', 'Salah 
 
 const formatRupiah = (val: number) => `${val < 0 ? '−' : ''}Rp ${Math.abs(Math.round(val)).toLocaleString('id-ID')}`;
 const signed = (val: number) => (val > 0 ? `+${val}` : String(val));
-const todayIso = () => new Date().toISOString().split('T')[0];
+const todayIso = () => toLocalDateString();
 
 const Field: React.FC<{ label: string; hint?: React.ReactNode; children: React.ReactNode }> = ({ label, hint, children }) => (
   <label className="block">

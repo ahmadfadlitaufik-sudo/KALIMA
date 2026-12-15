@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import { useSearchHandoff } from '../hooks/useSearchHandoff';
 import {
   Users,
@@ -569,7 +570,7 @@ export const CustomersView: React.FC = () => {
     const csvContent = 'data:text/csv;charset=utf-8,﻿' + [headers.join(','), ...rows].join('\n');
     const link = document.createElement('a');
     link.setAttribute('href', encodeURI(csvContent));
-    link.setAttribute('download', `Kalima_Customers_Database_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `Kalima_Customers_Database_${toLocalDateString()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

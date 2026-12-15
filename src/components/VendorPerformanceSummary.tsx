@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toLocalDateString } from '../services/localDate';
 import {
   Truck,
   Clock,
@@ -216,7 +217,7 @@ export const VendorPerformanceSummary: React.FC<VendorPerformanceSummaryProps> =
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `Performa_Vendor_Kalima_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Performa_Vendor_Kalima_${toLocalDateString()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
