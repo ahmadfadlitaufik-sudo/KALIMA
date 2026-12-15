@@ -25,6 +25,7 @@ import {
   Table as TableIcon,
 } from 'lucide-react';
 import { Order, BiayaOperasional, CashMutation } from '../types';
+import { cancelledOrderNet } from '../services/cashLedger';
 
 interface MonthlyPnLChartProps {
   orders: Order[];
@@ -126,12 +127,13 @@ export const MonthlyPnLChart: React.FC<MonthlyPnLChartProps> = ({
       monthMap[m].opex += b.jumlah || 0;
     });
 
-    // Dana order batal yang ditahan (tidak direfund)
+    // Order batal: dana yang ditahan dikurangi ongkir/admin yang hangus
     orders.forEach((o) => {
-      if (o.statusOrder !== 'batal' || !(o.danaDitahan && o.danaDitahan > 0)) return;
+      if (o.statusOrder !== 'batal') return;
+      const net = cancelledOrderNet(o);
       const m = (o.tanggalBatal || o.tanggal || '').substring(0, 7);
-      if (!monthMap[m]) return;
-      monthMap[m].otherIncome += o.danaDitahan;
+      if (!net || !monthMap[m]) return;
+      monthMap[m].otherIncome += net;
     });
 
     // Pendapatan lain dari kas manual

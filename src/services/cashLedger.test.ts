@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCashEntries, cashPosTotal, currentPeriodProfit, manualCashCategory, nextJournalNo, opexEditEntries, pickPaymentAccount, purchaseOrderPosition, retainedCancelledIncome, reversalEntries } from './cashLedger';
+import { applyCashEntries, cancelledOrderFeeRefunds, cancelledOrderNet, cashPosTotal, currentPeriodProfit, manualCashCategory, nextJournalNo, opexEditEntries, pickPaymentAccount, purchaseOrderPosition, retainedCancelledIncome, reversalEntries } from './cashLedger';
 
 const account = (id: string, saldo: number) => ({ id, nama: id.toUpperCase(), tipe: 'bank' as const, saldo });
 const entry = (accountId: string, tipe: 'masuk' | 'keluar', jumlah: number) => ({
@@ -154,5 +154,32 @@ describe('retainedCancelledIncome', () => {
 
   it('is part of the balance-sheet profit', () => {
     expect(currentPeriodProfit([{ tanggal: '2026-12-01', tanggalBatal: '2026-12-02', statusOrder: 'batal', totalTagihan: 1000, danaDitahan: 250 }], [], [], '2026-12-01')).toBe(250);
+  });
+});
+
+describe('cancelledOrderFeeRefunds', () => {
+  const mutation = (accountId: string, kategori: string, jumlah: number, referensi = 'Order #S-1', tipe: 'masuk' | 'keluar' = 'keluar') => ({ accountId, kategori, jumlah, referensi, tipe });
+  it('returns the shipping and marketplace fees an order took out of cash, per account', () => {
+    const mutations = [
+      mutation('kas', 'Biaya Pengiriman (Ongkir)', 15000),
+      mutation('bsi', 'Biaya Admin Marketplace', 4000),
+      mutation('bsi', 'Penjualan Order', 100000, 'Order #S-1', 'masuk'),
+      mutation('kas', 'Biaya Pengiriman (Ongkir)', 9000, 'Order #S-2'),
+    ];
+    const fees = cancelledOrderFeeRefunds(mutations, 'S-1');
+    expect(fees.ongkir).toEqual([{ accountId: 'kas', tipe: 'masuk', jumlah: 15000 }]);
+    expect(fees.admin).toEqual([{ accountId: 'bsi', tipe: 'masuk', jumlah: 4000 }]);
+  });
+
+  it('returns nothing when the fees were not paid from cash', () => {
+    expect(cancelledOrderFeeRefunds([], 'S-1')).toEqual({ ongkir: [], admin: [] });
+  });
+});
+
+describe('cancelledOrderNet', () => {
+  it('nets kept money against fees that were not returned to cash', () => {
+    expect(cancelledOrderNet({ danaDitahan: 500, biayaHangus: 200 })).toBe(300);
+    expect(cancelledOrderNet({ biayaHangus: 200 })).toBe(-200);
+    expect(retainedCancelledIncome([{ statusOrder: 'batal', tanggal: '2026-12-05', biayaHangus: 150 }], {})).toBe(-150);
   });
 });

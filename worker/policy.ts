@@ -66,6 +66,7 @@ const appendCashMutations = (incoming: DocData, stored: DocData | null): DocData
   const byId = new Map(existing.map((entry) => [String(entry?.id ?? ''), entry]));
   const seen = new Set<string>();
   const result: DocData[] = [];
+  const added: DocData[] = [];
   for (const entry of incoming.cashMutations as unknown[]) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       continue;
@@ -78,6 +79,7 @@ const appendCashMutations = (incoming: DocData, stored: DocData | null): DocData
     const original = byId.get(id);
     if (!original) {
       result.push(entry as DocData);
+      added.push(entry as DocData);
       continue;
     }
     const kept: DocData = { ...original };
@@ -95,7 +97,54 @@ const appendCashMutations = (incoming: DocData, stored: DocData | null): DocData
       result.push(entry);
     }
   }
-  return { ...incoming, cashMutations: result };
+  return deriveCashBalances({ ...incoming, cashMutations: result }, stored, added);
+};
+
+/** Pengaruh satu mutasi baru pada saldo akunnya: masuk menambah, keluar/transfer mengurangi; nominal tidak sah diabaikan. */
+const mutationEffect = (entry: DocData): number => {
+  const jumlah = Number(entry.jumlah);
+  if (!Number.isFinite(jumlah) || jumlah <= 0) {
+    return 0;
+  }
+  return entry.tipe === 'masuk' ? jumlah : entry.tipe === 'keluar' || entry.tipe === 'transfer' ? -jumlah : 0;
+};
+
+/**
+ * Saldo akun kas staf tidak diambil dari kiriman: saldo = saldo tersimpan (akun baru: 0) + mutasi baru
+ * yang mereka tambahkan. Akun lama yang masih bersaldo tidak bisa dihapus staf; akun itu dikembalikan di akhir.
+ */
+const deriveCashBalances = (incoming: DocData, stored: DocData | null, added: DocData[]): DocData => {
+  if (!Array.isArray(incoming.cashAccounts)) {
+    return incoming;
+  }
+  const storedAccounts = Array.isArray(stored?.cashAccounts) ? (stored!.cashAccounts as DocData[]) : [];
+  const storedSaldo = new Map(storedAccounts.map((acc) => [String(acc?.id ?? ''), Number(acc?.saldo) || 0]));
+  const delta = new Map<string, number>();
+  for (const entry of added) {
+    const accountId = String(entry.accountId ?? '');
+    delta.set(accountId, (delta.get(accountId) ?? 0) + mutationEffect(entry));
+  }
+  const seen = new Set<string>();
+  const accounts: unknown[] = [];
+  for (const acc of incoming.cashAccounts as unknown[]) {
+    if (!acc || typeof acc !== 'object' || Array.isArray(acc)) {
+      continue;
+    }
+    const id = String((acc as DocData).id ?? '');
+    seen.add(id);
+    if (!('saldo' in (acc as DocData)) && !delta.has(id)) {
+      accounts.push(acc);
+      continue;
+    }
+    accounts.push({ ...(acc as DocData), saldo: (storedSaldo.get(id) ?? 0) + (delta.get(id) ?? 0) });
+  }
+  for (const acc of storedAccounts) {
+    const id = String(acc?.id ?? '');
+    if (!seen.has(id) && (Number(acc?.saldo) || 0) !== 0) {
+      accounts.push({ ...acc, saldo: (Number(acc.saldo) || 0) + (delta.get(id) ?? 0) });
+    }
+  }
+  return { ...incoming, cashAccounts: accounts };
 };
 
 /** Data yang benar-benar disimpan, setelah aturan peran diterapkan pada kiriman user. */

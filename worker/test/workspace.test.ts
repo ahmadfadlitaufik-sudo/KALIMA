@@ -196,6 +196,48 @@ describe('workspace API', () => {
       });
     });
 
+    it('derives cash balances for admins from the stored balance plus their new cash-book entries', async () => {
+      const ownerCookie = await setupOwner();
+      await put(ownerCookie, 'finance', {
+        cashAccounts: [{ id: 'bsi', saldo: 1000 }, { id: 'kas', saldo: 300 }, { id: 'lama', saldo: 50 }],
+        cashMutations: [{ id: 'm1', accountId: 'bsi', jumlah: 1000, tipe: 'masuk' }],
+      });
+      const adminCookie = await createAdmin();
+
+      await put(adminCookie, 'finance', {
+        cashAccounts: [{ id: 'bsi', saldo: 999999 }, { id: 'kas', saldo: 0 }, { id: 'baru', saldo: 5000 }],
+        cashMutations: [
+          { id: 'm2', accountId: 'bsi', jumlah: 200, tipe: 'masuk' },
+          { id: 'm3', accountId: 'bsi', jumlah: 50, tipe: 'transfer', targetAccountId: 'kas' },
+          { id: 'm4', accountId: 'kas', jumlah: 50, tipe: 'masuk' },
+          { id: 'm5', accountId: 'baru', jumlah: 70, tipe: 'masuk' },
+          { id: 'm6', accountId: 'kas', jumlah: -999, tipe: 'keluar' },
+          { id: 'm1', accountId: 'bsi', jumlah: 1000, tipe: 'masuk' },
+        ],
+      });
+
+      const stored = (await storedData('finance')) as { cashAccounts: { id: string; saldo: number }[] };
+      expect(stored.cashAccounts).toEqual([
+        { id: 'bsi', saldo: 1150 },
+        { id: 'kas', saldo: 350 },
+        { id: 'baru', saldo: 70 },
+        { id: 'lama', saldo: 50 },
+      ]);
+    });
+
+    it('keeps cash balances and the cash book when an admin sends accounts without mutations', async () => {
+      const ownerCookie = await setupOwner();
+      await put(ownerCookie, 'finance', { cashAccounts: [{ id: 'bsi', saldo: 1000 }], cashMutations: [{ id: 'm1', accountId: 'bsi', jumlah: 1000, tipe: 'masuk' }] });
+      const adminCookie = await createAdmin();
+
+      await put(adminCookie, 'finance', { cashAccounts: [{ id: 'bsi', saldo: 5 }] });
+
+      expect(await storedData('finance')).toEqual({
+        cashAccounts: [{ id: 'bsi', saldo: 1000 }],
+        cashMutations: [{ id: 'm1', accountId: 'bsi', jumlah: 1000, tipe: 'masuk' }],
+      });
+    });
+
     it('still lets the owner rewrite the cash book', async () => {
       const ownerCookie = await setupOwner();
       await put(ownerCookie, 'finance', { cashMutations: [{ id: 'm1', jumlah: 500 }] });

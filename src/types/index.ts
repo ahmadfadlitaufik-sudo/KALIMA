@@ -140,6 +140,8 @@ export interface Order {
   tanggalBatal?: string;
   /** Bagian pembayaran order batal yang tidak dikembalikan ke pembeli; dihitung sebagai pendapatan lain. */
   danaDitahan?: number;
+  /** Ongkir/admin yang sudah keluar dari kas untuk order batal dan tidak dikembalikan; dihitung sebagai beban lain. */
+  biayaHangus?: number;
 }
 
 export type StockMovementType = 

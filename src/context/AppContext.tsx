@@ -9,7 +9,7 @@ import { ListSnapshot, mergeList, mergeValue } from '../services/threeWayMerge';
 import { VIEW_TITLES, pathToView, viewToPath } from '../services/viewRoute';
 import { NotLoadedError, createWorkspaceSaver } from '../services/workspaceSaver';
 import { repairMissingHpp } from '../services/hppRepair';
-import { CashEntry, applyCashEntries, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
+import { CashEntry, applyCashEntries, cancelledOrderFeeRefunds, nextJournalNo, opexEditEntries, pickPaymentAccount, reversalEntries } from '../services/cashLedger';
 
 /** Selang cek perubahan data di server (ms) selama tab terlihat. */
 const POLL_INTERVAL_MS = 5000;
@@ -203,7 +203,7 @@ interface AppContextType {
   deleteOrder: (orderId: string) => void;
 
   requestCancelOrder: (orderId: string, reason: string) => void;
-  approveCancelOrder: (orderId: string, danaDitahan?: number) => void;
+  approveCancelOrder: (orderId: string, danaDitahan?: number, kembalikanBiaya?: { ongkir: boolean; admin: boolean }) => void;
   rejectCancelOrder: (orderId: string) => void;
   recordPayment: (orderId: string, amount: number, method: string, catatan?: string, accountId?: string) => void;
 
@@ -1767,10 +1767,30 @@ export const AppProvider: React.FC<{
     saveOrdersToCloud(nextOrders);
   };
 
-  const approveCancelOrder = (orderId: string, danaDitahan = 0) => {
+  const approveCancelOrder = (orderId: string, danaDitahan = 0, kembalikanBiaya = { ongkir: true, admin: true }) => {
     if (!isOwner) return;
     const targetOrder = ordersRef.current.find((o) => o.id === orderId);
     if (!targetOrder) return;
+
+    // Ongkir/admin yang dulu dipotong dari kas: dikembalikan ke kas, atau dicatat hangus (beban lain)
+    const fees = cancelledOrderFeeRefunds(cashMutationsRef.current, targetOrder.noOrder);
+    const feeTotal = (entries: { jumlah: number }[]) => entries.reduce((sum, e) => sum + e.jumlah, 0);
+    const feeLabel = { ongkir: 'Pengembalian Ongkir Batal', admin: 'Pengembalian Admin Batal' } as const;
+    let biayaHangus = 0;
+    for (const key of ['ongkir', 'admin'] as const) {
+      if (!kembalikanBiaya[key]) {
+        biayaHangus += feeTotal(fees[key]);
+        continue;
+      }
+      postCashEntries(
+        fees[key].map((e) => ({
+          ...e,
+          kategori: feeLabel[key],
+          deskripsi: `${key === 'ongkir' ? 'Ongkir' : 'Fee admin'} order #${targetOrder.noOrder} kembali ke kas karena order batal`,
+          referensi: `Batal #${targetOrder.noOrder}`,
+        }))
+      );
+    }
 
     // Restore stock movements
     const todayStr = toLocalDateString();
@@ -1794,6 +1814,7 @@ export const AppProvider: React.FC<{
             sisaPiutang: 0,
             tanggalBatal: todayStr,
             ...(danaDitahan > 0 ? { danaDitahan: Math.min(danaDitahan, ord.totalTerbayar) } : {}),
+            ...(biayaHangus > 0 ? { biayaHangus } : {}),
           }
         : ord
     );

@@ -113,6 +113,7 @@ export const currentPeriodProfit = (
     totalHpp?: number;
     adminFeeAmount?: number;
     danaDitahan?: number;
+    biayaHangus?: number;
     tanggalBatal?: string;
   }[],
   opex: { tanggal: string; jumlah: number }[],
@@ -131,18 +132,47 @@ export const currentPeriodProfit = (
   return profit + cashPosTotal(mutations, 'pendapatan_lain', { start: since }) + retainedCancelledIncome(orders, { start: since });
 };
 
-/** Dana order batal yang tidak dikembalikan ke pembeli (pendapatan lain), menurut tanggal batal, dalam rentang inklusif. */
+/** Hasil bersih order batal: dana yang ditahan dikurangi ongkir/admin yang sudah keluar dari kas dan tidak kembali. */
+export const cancelledOrderNet = (o: { danaDitahan?: number; biayaHangus?: number }): number => (o.danaDitahan || 0) - (o.biayaHangus || 0);
+
+/**
+ * Pendapatan (atau beban, bila negatif) lain dari order batal menurut tanggal batal, dalam rentang inklusif:
+ * dana yang tidak dikembalikan ke pembeli dikurangi ongkir/admin yang hangus.
+ */
 export const retainedCancelledIncome = (
-  orders: { statusOrder: string; tanggal: string; tanggalBatal?: string; danaDitahan?: number }[],
+  orders: { statusOrder: string; tanggal: string; tanggalBatal?: string; danaDitahan?: number; biayaHangus?: number }[],
   range: { start?: string; end?: string },
 ): number =>
   orders.reduce((sum, o) => {
-    if (o.statusOrder !== 'batal' || !(o.danaDitahan && o.danaDitahan > 0)) return sum;
+    if (o.statusOrder !== 'batal') return sum;
     const date = o.tanggalBatal || o.tanggal;
     if (range.start && date < range.start) return sum;
     if (range.end && date > range.end) return sum;
-    return sum + o.danaDitahan;
+    return sum + cancelledOrderNet(o);
   }, 0);
+
+/** Kategori mutasi saat ongkir talangan dan fee marketplace dipotong dari kas ketika order dibuat. */
+const ORDER_FEE_CATEGORIES = { ongkir: 'Biaya Pengiriman (Ongkir)', admin: 'Biaya Admin Marketplace' } as const;
+
+/**
+ * Ongkir dan fee admin yang pernah dipotong dari kas untuk order ini, bersih per akun,
+ * sebagai gerakan kas masuk untuk mengembalikannya saat order dibatalkan.
+ */
+export const cancelledOrderFeeRefunds = (
+  mutations: { accountId: string; tipe: string; jumlah: number; kategori: string; referensi?: string }[],
+  noOrder: string,
+): { ongkir: { accountId: string; tipe: 'masuk'; jumlah: number }[]; admin: { accountId: string; tipe: 'masuk'; jumlah: number }[] } => {
+  const perAccount = (kategori: string) => {
+    const net = new Map<string, number>();
+    for (const m of mutations) {
+      if (m.referensi !== `Order #${noOrder}` || m.kategori !== kategori) continue;
+      const sign = m.tipe === 'masuk' ? -1 : 1;
+      net.set(m.accountId, (net.get(m.accountId) ?? 0) + sign * m.jumlah);
+    }
+    return [...net].filter(([, jumlah]) => jumlah > 0).map(([accountId, jumlah]) => ({ accountId, tipe: 'masuk' as const, jumlah }));
+  };
+  return { ongkir: perAccount(ORDER_FEE_CATEGORIES.ongkir), admin: perAccount(ORDER_FEE_CATEGORIES.admin) };
+};
 
 /**
  * Gerakan kas pembalik untuk data yang dihapus: total uang yang pernah digerakkan oleh mutasi

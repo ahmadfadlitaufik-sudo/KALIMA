@@ -30,6 +30,7 @@ import { Order, PaymentStatus, OrderStatus, SalesChannelName, orderSortComparato
 import { ReceiptModal } from '../components/ReceiptModal';
 import { EditOrderModal } from '../components/EditOrderModal';
 import { useCashBank } from '../hooks/useCashBank';
+import { cancelledOrderFeeRefunds } from '../services/cashLedger';
 
 export const SalesView: React.FC = () => {
   const {
@@ -46,6 +47,7 @@ export const SalesView: React.FC = () => {
 
   const {
     cashAccounts,
+    cashMutations,
     defaultAccount,
     handleSalesPaymentSaved,
     handleSalesRefund,
@@ -101,6 +103,13 @@ export const SalesView: React.FC = () => {
   const [refundToCustomer, setRefundToCustomer] = useState<boolean>(true);
   const [refundAccountId, setRefundAccountId] = useState<string>('');
   const [refundAmount, setRefundAmount] = useState<number>(0);
+  const [kembalikanBiaya, setKembalikanBiaya] = useState({ ongkir: true, admin: true });
+  const cancelFees = useMemo(() => {
+    if (!cancelModalOrder) return { ongkir: 0, admin: 0 };
+    const fees = cancelledOrderFeeRefunds(cashMutations, cancelModalOrder.noOrder);
+    const total = (entries: { jumlah: number }[]) => entries.reduce((sum, e) => sum + e.jumlah, 0);
+    return { ongkir: total(fees.ongkir), admin: total(fees.admin) };
+  }, [cancelModalOrder, cashMutations]);
 
   // Payment Modal
   const [paymentModalOrder, setPaymentModalOrder] = useState<Order | null>(null);
@@ -250,6 +259,7 @@ export const SalesView: React.FC = () => {
     setRefundToCustomer(order.totalTerbayar > 0);
     setRefundAccountId(defaultAccount?.id || '');
     setRefundAmount(order.totalTerbayar);
+    setKembalikanBiaya({ ongkir: true, admin: true });
   };
 
   const handleConfirmCancel = (e: React.FormEvent) => {
@@ -267,7 +277,7 @@ export const SalesView: React.FC = () => {
         });
       }
       requestCancelOrder(cancelModalOrder.id, cancelReason || 'Dibatalkan oleh Owner');
-      approveCancelOrder(cancelModalOrder.id, cancelModalOrder.totalTerbayar - refund);
+      approveCancelOrder(cancelModalOrder.id, cancelModalOrder.totalTerbayar - refund, kembalikanBiaya);
     } else {
       requestCancelOrder(cancelModalOrder.id, cancelReason || 'Pengajuan pembatalan oleh CS');
     }
@@ -975,6 +985,30 @@ export const SalesView: React.FC = () => {
                       Dana Rp {cancelModalOrder.totalTerbayar.toLocaleString('id-ID')} tidak dikembalikan; dicatat sebagai pendapatan lain.
                     </p>
                   )}
+                </div>
+              )}
+
+              {isOwner && (cancelFees.ongkir > 0 || cancelFees.admin > 0) && (
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 text-xs">
+                  <p className="font-semibold text-slate-700">Biaya order ini yang dulu dipotong dari kas:</p>
+                  {(['ongkir', 'admin'] as const)
+                    .filter((key) => cancelFees[key] > 0)
+                    .map((key) => (
+                      <label key={key} className="flex items-center gap-2 text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={kembalikanBiaya[key]}
+                          onChange={(e) => setKembalikanBiaya((prev) => ({ ...prev, [key]: e.target.checked }))}
+                          className="rounded border-slate-300 text-slate-900 focus:ring-0"
+                        />
+                        <span>
+                          Kembalikan {key === 'ongkir' ? 'ongkir' : 'fee admin marketplace'} Rp {cancelFees[key].toLocaleString('id-ID')} ke kas
+                        </span>
+                      </label>
+                    ))}
+                  <p className="text-slate-500">
+                    Biaya yang tidak dicentang dianggap hangus (misalnya paket sudah dikirim) dan dicatat sebagai beban lain.
+                  </p>
                 </div>
               )}
 
