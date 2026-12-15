@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PaymentStatus } from '../types';
-import { backupSummary, parseAmount, skuRowProblem } from '../services/importChecks';
+import { backupSummary, mergeImportedExpenses, openingStockAlreadyImported, parseAmount, planOrderImport, skuRowProblem } from '../services/importChecks';
 
 // Helper to normalize any date input (DD/MM/YYYY, DD-MM-YYYY, Excel serial, etc.) to YYYY-MM-DD
 function normalizeDateToISO(raw: any): string {
@@ -451,12 +451,28 @@ export const ImportExportView: React.FC = () => {
           };
         });
 
-        // Filter hanya yang memiliki SKU valid
-        const validMovements = movements.filter((m) => Boolean(m.sku));
+        // Hanya SKU yang terdaftar dan belum punya saldo awal di lokasi itu
+        const knownSkus = new Set(skus.map((s) => s.sku));
+        const stockSkipped: string[] = [];
+        const validMovements = movements.filter((m, i) => {
+          if (!m.sku) return false;
+          if (!knownSkus.has(m.sku)) {
+            stockSkipped.push(`baris ${i + 2}: SKU ${m.sku} tidak terdaftar`);
+            return false;
+          }
+          if (openingStockAlreadyImported(stockMovements, m.sku, m.lokasi)) {
+            stockSkipped.push(`baris ${i + 2}: saldo awal ${m.sku} di ${m.lokasi} sudah pernah diimpor`);
+            return false;
+          }
+          return true;
+        });
+        const stockSkippedNote = stockSkipped.length
+          ? ` ${stockSkipped.length} baris dilewati: ${stockSkipped.slice(0, 5).join('; ')}${stockSkipped.length > 5 ? '; …' : ''}.`
+          : '';
         if (validMovements.length === 0) {
           setImportStatus({
             success: false,
-            message: 'Kolom "sku" tidak ditemukan atau kosong. Pastikan kolom SKU ada di file Anda.',
+            message: `Tidak ada baris saldo awal yang bisa diimpor. Pastikan kolom "sku" berisi kode yang terdaftar.${stockSkippedNote}`,
           });
           return;
         }
@@ -464,7 +480,7 @@ export const ImportExportView: React.FC = () => {
         importInitialData({ stockMovements: [...stockMovements, ...validMovements] });
         setImportStatus({
           success: true,
-          message: `Berhasil menambahkan ${validMovements.length} transaksi saldo awal ke kartu stok!`,
+          message: `Berhasil menambahkan ${validMovements.length} transaksi saldo awal ke kartu stok!${stockSkippedNote}`,
         });
         setImportText('');
       } else if (importMode === 'csv_orders') {
@@ -482,8 +498,22 @@ export const ImportExportView: React.FC = () => {
         const newOrders: any[] = [];
         const additionalMovements: any[] = [];
 
-        orderGroups.forEach((itemsInOrder, noOrder) => {
-          const firstRow = itemsInOrder[0];
+        const plan = planOrderImport(
+          Array.from(orderGroups.entries()).map(([noOrder, itemsInOrder]) => ({
+            noOrder,
+            rows: itemsInOrder.map((row) => ({
+              sku: String(getCol(row, ['sku', 'kode_sku', 'kodesku', 'produk', 'nama_produk']) || ''),
+              qty: String(getCol(row, ['qty', 'jumlah', 'pcs']) || ''),
+              harga: String(getCol(row, ['hargaSatuan', 'harga_satuan', 'harga', 'price']) || ''),
+              hpp: String(getCol(row, ['hpp', 'hppSatuan', 'hpp_satuan']) || ''),
+            })),
+          })),
+          skus,
+          new Set(orders.map((o) => o.noOrder)),
+        );
+
+        plan.orders.forEach(({ noOrder, items: parsedItems, subtotal, totalHpp }) => {
+          const firstRow = orderGroups.get(noOrder)![0];
           const rawDate = getCol(firstRow, ['tanggal', 'date', 'tgl', 'waktu', 'order_date', 'created_at', 'invoice_date']);
           const normalizedDate = normalizeDateToISO(rawDate);
           const channel = (getCol(firstRow, ['channel', 'sales_channel', 'kanal', 'marketplace']) || 'WhatsApp') as any;
@@ -499,42 +529,11 @@ export const ImportExportView: React.FC = () => {
               ? 'sebagian'
               : 'lunas';
 
-          // Buat OrderItem untuk setiap baris SKU
-          const parsedItems = itemsInOrder.map((row) => {
-            const rawSku = getCol(row, ['sku', 'kode_sku', 'kodesku', 'produk', 'nama_produk']) || 'KL-210OV-HT-L';
-            const cleanSku = rawSku.trim();
-            const skuMeta = skus.find((s) => s.sku.toLowerCase() === cleanSku.toLowerCase());
-            const qty = Number(getCol(row, ['qty', 'jumlah', 'pcs'])) || 1;
-            const hargaSatuan = Number(getCol(row, ['hargaSatuan', 'harga_satuan', 'harga', 'price'])) || (skuMeta ? skuMeta.price : 100000);
-            const hppSatuan = Number(getCol(row, ['hpp', 'hppSatuan', 'hpp_satuan'])) || (skuMeta ? skuMeta.hpp : 50000);
-
-            // Deteksi ukuran dari SKU jika teks mengandung S/M/L/XL/XXL
-            let detectedSize: any = skuMeta?.size || 'L';
-            const upperSku = cleanSku.toUpperCase();
-            if (upperSku.endsWith(' XXL') || upperSku.endsWith('-XXL') || upperSku.includes(' 2XL')) detectedSize = '2XL';
-            else if (upperSku.endsWith(' XL') || upperSku.endsWith('-XL')) detectedSize = 'XL';
-            else if (upperSku.endsWith(' L') || upperSku.endsWith('-L')) detectedSize = 'L';
-            else if (upperSku.endsWith(' M') || upperSku.endsWith('-M')) detectedSize = 'M';
-            else if (upperSku.endsWith(' S') || upperSku.endsWith('-S')) detectedSize = 'S';
-
-            return {
-              sku: cleanSku,
-              namaProduk: skuMeta ? skuMeta.name : cleanSku,
-              size: detectedSize,
-              colorName: skuMeta ? skuMeta.colorName : 'Standar',
-              qty,
-              hargaSatuan,
-              hppSatuan,
-              subtotal: qty * hargaSatuan,
-            };
-          });
-
-          const subtotal = parsedItems.reduce((acc, it) => acc + it.subtotal, 0);
           const diskon = Number(getCol(firstRow, ['diskon', 'discount', 'potongan'])) || 0;
           const ongkir = Number(getCol(firstRow, ['ongkir', 'ongkos_kirim'])) || 0;
           const adminFeeAmount = Number(getCol(firstRow, ['adminFee', 'admin_fee', 'biaya_admin'])) || 0;
           const totalTagihan = Math.max(0, subtotal - diskon + ongkir);
-          const totalHpp = parsedItems.reduce((acc, it) => acc + (it.qty * it.hppSatuan), 0);
+
           const labaKotor = (subtotal - diskon) - totalHpp - adminFeeAmount;
           const totalTerbayar = statusBayar === 'lunas' ? totalTagihan : 0;
           const sisaPiutang = statusBayar === 'lunas' ? 0 : totalTagihan;
@@ -583,10 +582,13 @@ export const ImportExportView: React.FC = () => {
           });
         });
 
+        const skippedNote = plan.skipped.length
+          ? ` ${plan.skipped.length} order dilewati: ${plan.skipped.slice(0, 5).join('; ')}${plan.skipped.length > 5 ? '; …' : ''}.`
+          : '';
         if (newOrders.length === 0) {
           setImportStatus({
             success: false,
-            message: 'Tidak ada data order yang dapat diproses dari file.',
+            message: `Tidak ada data order yang dapat diproses dari file.${skippedNote}`,
           });
           return;
         }
@@ -602,7 +604,7 @@ export const ImportExportView: React.FC = () => {
 
         setImportStatus({
           success: true,
-          message: `Sukses! Berhasil mengimpor ${newOrders.length} transaksi order (${rows.length} baris produk) ke riwayat penjualan & memperbarui kartu stok!`,
+          message: `Sukses! Berhasil mengimpor ${newOrders.length} transaksi order (${rows.length} baris produk) ke riwayat penjualan & memperbarui kartu stok!${skippedNote}`,
         });
         setImportText('');
         setUploadedFileName(null);
@@ -732,17 +734,22 @@ export const ImportExportView: React.FC = () => {
         }
 
         // Simpan ke database biayaOperasional (timpa atau gabung)
-        const finalExpenses = replaceExistingExpenses ? newExpenses : [...newExpenses, ...biayaOperasional];
+        const merged = mergeImportedExpenses(biayaOperasional, newExpenses, replaceExistingExpenses);
+        const addedExpenses = newExpenses.length - merged.skipped;
+        if (addedExpenses === 0) {
+          setImportStatus({ success: false, message: `Semua ${newExpenses.length} baris pengeluaran sudah tercatat sebelumnya; tidak ada yang ditambahkan.` });
+          return;
+        }
         importInitialData({
-          biayaOperasional: finalExpenses,
+          biayaOperasional: merged.list,
         });
 
-        const totalNominal = newExpenses.reduce((acc, curr) => acc + curr.jumlah, 0);
+        const totalNominal = merged.list.slice(0, addedExpenses).reduce((acc, curr) => acc + curr.jumlah, 0);
         const importedMonths = Array.from(new Set(newExpenses.map((e) => e.tanggal.substring(0, 7)))).sort();
 
         setImportStatus({
           success: true,
-          message: `Sukses! Berhasil mengimpor ${newExpenses.length} catatan pengeluaran (Total: Rp ${totalNominal.toLocaleString('id-ID')}) untuk periode ${importedMonths.join(', ')} ke Buku Kas & Laba Rugi! ${replaceExistingExpenses ? '(Data OPEX sebelumnya telah ditimpa/dibersihkan)' : ''}`,
+          message: `Sukses! Berhasil mengimpor ${addedExpenses} catatan pengeluaran (Total: Rp ${totalNominal.toLocaleString('id-ID')}) untuk periode ${importedMonths.join(', ')} ke Buku Kas & Laba Rugi!${merged.skipped ? ` ${merged.skipped} baris dilewati karena sudah tercatat.` : ''}${replaceExistingExpenses ? ` (Biaya lama pada bulan ${importedMonths.join(', ')} diganti.)` : ''}`,
         });
         setImportText('');
         setUploadedFileName(null);
@@ -1025,7 +1032,7 @@ export const ImportExportView: React.FC = () => {
                 <span>
                   <span className="font-semibold">Ganti biaya operasional yang sudah ada</span>
                   <span className="block text-slate-500">
-                    {biayaOperasional.length.toLocaleString('id-ID')} catatan lama dihapus lalu diganti isi impor ini. Biarkan kosong untuk menambahkan saja.
+                    Biaya lama pada bulan yang ada di file ini dihapus lalu diganti isi impor; bulan lain tidak berubah. Biarkan kosong untuk menambahkan saja (baris yang sudah tercatat dilewati).
                   </span>
                 </span>
               </label>
